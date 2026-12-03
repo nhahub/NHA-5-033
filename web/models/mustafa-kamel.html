@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مقابر مصطفى كامل – ثلاثي الأبعاد</title>
+<style>
+:root{--ink:#fff6e6;--panel:rgba(48,32,18,.8);--line:rgba(255,225,170,.35);--gold:#ffd98a;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#fff6e6;--panel:rgba(48,32,18,.8)}}
+:root[data-theme="dark"]{--ink:#fff6e6;--panel:rgba(48,32,18,.8)}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ee;color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",serif}
+canvas{display:block;touch-action:none}
+#title{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,62vw);pointer-events:none;text-shadow:0 1px 8px rgba(30,15,0,.9)}
+#title h1{margin:0;font-size:clamp(20px,4.5vw,30px)}#title p{margin:4px 0 0;font-size:14px;line-height:1.5}
+#ctl{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px))}
+#info{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.7;backdrop-filter:blur(6px)}
+#info h2{margin:0 0 4px;font-size:17px;color:var(--gold)}#info p{margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;flex:none;backdrop-filter:blur(6px)}
+button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="title"><h1>مقابر مصطفى كامل</h1><p>اسحب للدوران، وكبّر بالعجلة أو بإصبعين. اختر مقبرة أو زاوية من الأسفل لتنزل إليها.</p></div>
+<div id="ctl"><button id="cut">إظهار الغرف تحت الأرض</button></div>
+<div id="info"><h2 id="it"></h2><p id="ix"></p></div>
+<div id="bar"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x9fd0ee);S.fog=new THREE.Fog(0x9fd0ee,90,260);
+const C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,400);C.position.set(30,26,36);
+const O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;O.minDistance=.1;O.maxDistance=140;O.maxPolarAngle=Math.PI*.98;O.target.set(26,-3,-10);
+S.add(new THREE.HemisphereLight(0xdfeeff,0xb09a70,.7));
+const sun=new THREE.DirectionalLight(0xfff0d0,1.05);sun.position.set(56,60,13);sun.target.position.set(26,0,-12);S.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-55,right:55,top:55,bottom:-55,near:1,far:160});sun.shadow.bias=-.0008;S.add(sun);
+
+function tex(base,hue){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+ for(let i=0;i<420;i++){x.fillStyle=`hsla(${hue},${25+Math.random()*15}%,${55+Math.random()*25}%,.3)`;x.fillRect(Math.random()*256,Math.random()*256,10+Math.random()*30,4+Math.random()*10)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const DS=THREE.DoubleSide,Mat=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:1,side:DS},o));
+const rock=Mat({map:tex('#d4bf8f',40)}),plaster=Mat({map:tex('#e6d3a2',44)}),red=Mat({color:0xb0502c}),colM=Mat({color:0xeadbb0,flatShading:true}),
+ dark=Mat({color:0x15100a}),floorM=Mat({color:0xc4b18a}),soil=Mat({color:0x5a4228});
+const frieze=(()=>{const c=document.createElement('canvas');c.width=512;c.height=96;const x=c.getContext('2d');x.fillStyle='#ecdcb0';x.fillRect(0,0,512,96);
+ x.fillStyle='#b0502c';x.fillRect(0,0,512,8);x.fillRect(0,88,512,8);
+ for(let k=0;k<4;k++){const px=40+k*120;x.fillStyle='#c8602e';x.beginPath();x.ellipse(px+30,52,34,15,0,0,6.3);x.fill();x.beginPath();x.arc(px+64,40,10,0,6.3);x.fill();
+  x.lineWidth=5;x.strokeStyle='#c8602e';[[10,24],[24,24],[44,24],[58,24]].forEach(([a,b])=>{x.beginPath();x.moveTo(px+a,60);x.lineTo(px+a-4,60+b);x.stroke()})}
+ return Mat({map:new THREE.CanvasTexture(c)})})();
+
+let P=S;const mk=(g,m,p=[0,0,0],r)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);P.add(o);return o};
+const Bg=(x,y,z)=>new THREE.BoxGeometry(x,y,z),box=(cx,cy,cz,sx,sy,sz,m=rock)=>mk(Bg(sx,sy,sz),m,[cx,cy,cz]);
+const T=.6;
+function wall(ax,pos,y0,y1,a0,a1,ds=[]){const Q=(b0,b1,c0,c1)=>{if(b1-b0<.01||c1-c0<.01)return;const am=(b0+b1)/2,ym=(c0+c1)/2;ax=='x'?box(pos,ym,am,T,c1-c0,b1-b0):box(am,ym,pos,b1-b0,c1-c0,T)};
+ let s=a0;for(const d of ds){Q(s,d[0],y0,y1);Q(d[0],d[1],y0,d[2]);Q(d[0],d[1],d[3],y1);s=d[1]}Q(s,a1,y0,y1)}
+function room(x0,x1,y0,y1,z0,z1){const cx=(x0+x1)/2,cz=(z0+z1)/2;box(cx,y0-T/2,cz,x1-x0+2*T,T,z1-z0+2*T,floorM);box(cx,y1+T/2,cz,x1-x0+2*T,T,z1-z0+2*T);
+ wall('x',x0-T/2,y0,y1,z0,z1);wall('x',x1+T/2,y0,y1,z0,z1);wall('z',z1+T/2,y0,y1,x0,x1)}
+
+const holes=[],lights=[];
+function tomb(cx,cz,h,fl,D,o={}){
+ const dw=o.dw||1.3,rw=dw+1.3,y1=-.02,hd=2.3;P=S;
+ box(cx,fl-T/2,cz,2*h+2*T,T,2*h+2*T,floorM).position.set(cx,fl-T/2,cz);
+ ['s','e','n','w'].forEach((sd,k)=>{P=new THREE.Group();P.position.set(cx,0,cz);P.rotation.y=k*Math.PI/2;S.add(P);
+  const dc=D[sd]||[],ds=sd=='n'?[[-2,2,fl,y1]]:dc.map(c=>[c-dw/2,c+dw/2,fl,fl+hd]);
+  wall('z',h+T/2,fl,y1,-h-T,h+T,ds);
+  // columns
+  const cols=[-h,h];let st=-h;for(const d of ds){cols.push((st+d[0])/2);st=d[1]}cols.push((st+h)/2);
+  cols.forEach(x=>{const sq=o.sq&&Math.abs(x)==h;
+   if(sq)box(x,fl+1.9,h-.05,.7,3.8,.7,colM);else{mk(new THREE.CylinderGeometry(.3,.34,3.6,16),colM,[x,fl+1.8,h]);mk(new THREE.CylinderGeometry(.42,.3,.2,16),colM,[x,fl+3.7,h])}
+   box(x,fl+3.85,h,.85,.18,.85,colM)});
+  // entablature
+  box(0,fl+3.95,h-.28,2*h,.4,.55,plaster);box(0,fl+4.4,h-.2,2*h,.45,.4,plaster);box(0,fl+4.75,h-.4,2*h,.2,.85,plaster);
+  for(let x=-h+.4;x<h;x+=.8)box(x,fl+4.4,h-.43,.26,.43,.1,rock);
+  // doors: frames, rooms
+  if(sd!='n')dc.forEach((c,i)=>{
+   box(c,fl+hd+.15,h-.18,dw+.5,.3,.3,red);for(const s of[-1,1])box(c+s*(dw/2+.08),fl+hd/2,h-.12,.16,hd,.24,red);
+   room(c-rw/2,c+rw/2,fl,fl+2.8,h+T,h+T+3.2);box(c,fl+1.3,h+T+3.18,1.6,.7,.05,dark);
+   if(o.light&&sd=='s'){const l=new THREE.PointLight(0xffb066,.9,7);l.position.set(c,fl+1.8,h+T+1.5);P.add(l);lights.push(l)}
+   if(o.sphinx&&sd=='s')for(const s of[-1,1]){const x=c+s*.95;box(x,fl+.55,h-1.1,.5,1.1,.5,plaster);box(x,fl+1.3,h-1.1,.4,.3,.8,colM);mk(new THREE.SphereGeometry(.16,10,10),colM,[x,fl+1.6,h-1.45])}});
+  if(sd=='s'&&o.frieze)mk(new THREE.PlaneGeometry(2.6,.5),frieze,[0,fl+2.85,h-.04]);
+  if(sd=='n'){const run=.5,n=20,F=-fl;for(let i=0;i<n;i++){const z=h+10-(i+.5)*run,hb=F-(i+1)*F/n,sh=(i+1)*F/n;
+    if(hb>.02)box(0,fl+hb/2,z,4,hb,run,rock);
+    box(-2.3,-sh/2-.02,z,T,sh,run,rock);box(2.3,-sh/2-.02,z,T,sh,run,rock)}}
+ });
+ P=S;
+ // hole polygon (shape coords y=-z)
+ const p=new THREE.Path(),pts=[[cx-h,-cz-h],[cx+h,-cz-h],[cx+h,-cz+h],[cx+2,-cz+h],[cx+2,-cz+h+10],[cx-2,-cz+h+10],[cx-2,-cz+h],[cx-h,-cz+h]];
+ pts.forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q));holes.push(p);
+ return {cx,cz,h,fl}}
+
+// tombs
+const t1=tomb(0,0,5,-5.2,{s:[-3.2,0,3.2],e:[-2.2,2.2],w:[-2.2,2.2]},{sphinx:1,frieze:1,light:1});
+const t2=tomb(24,0,3.5,-4.6,{s:[0],e:[0],w:[0]},{dw:2.2});
+const t3=tomb(48,0,3.5,-4.6,{s:[-1.6,1.6],e:[0],w:[0]},{});
+const t4=tomb(48,-28,4.5,-4.9,{s:[-2,2],e:[0],w:[0]},{sq:1});
+// altars and basins
+function altar(x,z,fl){box(x,fl+.45,z,1.5,.9,1.5,plaster);box(x,fl+1,z,1.8,.2,1.8,colM);box(x,fl+1.11,z,1.2,.04,1.2,rock)}
+altar(0,0,-5.2);
+[-1.6,1.6].forEach(dx=>{box(24+dx,-4.6+.25,-.5,1.8,.5,1.8,plaster);box(24+dx,-4.6+.51,-.5,1.4,.04,1.4,soil)});
+altar(48,0,-4.6);
+box(48,-4.9+.3,-28+3,1.4,.6,1,plaster);box(48,-4.9+.15,-28+3.9,1.4,.3,.5,plaster);mk(new THREE.CylinderGeometry(.7,.7,.7,20),plaster,[48,-4.9+.35,-28-1.8]);
+
+// ground with pits
+const gs=new THREE.Shape();gs.absarc(26,0,110,0,6.2832,false);holes.forEach(h=>gs.holes.push(h));
+const gg=new THREE.ShapeGeometry(gs,32);gg.rotateX(-Math.PI/2);
+const gmat=Mat({color:0xd6c394,transparent:true});const ground=mk(gg,gmat);
+for(let i=0;i<60;i++){const x=-20+Math.random()*90,z=-60+Math.random()*80;if(holes.length&&Math.random()<.2)continue;mk(Bg(.3+Math.random()*.6,.2+Math.random()*.3,.3+Math.random()*.6),rock,[x,.1,z],[0,Math.random()*3,0])}
+S.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=o!==ground}});
+
+// views
+const V=[
+ ['من الخارج',[30,28,38],[26,-3,-10],0,'أربع مقابر هلنستية منحوتة في الصخر (أواخر القرن الثالث وأوائل الثاني قبل الميلاد)، كشفها أشيل أدرياني عام 1933. من فوق الأرض ترى الأفنية المفتوحة والدرج المنحوت لكل مقبرة. زر أعلى اليسار يُظهر الغرف المخبأة تحت الأرض.'],
+ ['درج المقبرة 1',[0,1.4,-14.5],[0,-4,-3],0,'درج عريض منحوت في الصخر ينزل إلى فناء المقبرة الأولى، وهي أهم مقابر الموقع.'],
+ ['فناء المقبرة 1',[0,-3,-4.2],[0,-3.8,5],1,'فناء مربع مفتوح للسماء، تحيط به أنصاف أعمدة دورية محفورة في الصخر، وتفتح عليه نحو عشر غرف. في وسطه مذبح (مائدة قرابين).'],
+ ['الواجهة والأبو الهول',[0,-3.4,.8],[0,-3.6,5.2],1,'عند كل باب قاعدتان كانتا تحملان تمثالين لأبي الهول. فوق الباب الأوسط شريط مرسوم بالألوان، والأطر الحمراء تُحاكي واجهات المعابد.'],
+ ['داخل غرفة',[0,-3.8,6.3],[0,-4.2,9],1,'غرف دفن صغيرة خلف الواجهة فيها كوات (لوكولي) لدفن المتوفين.'],
+ ['المقبرة 2',[24,-2.8,-2.8],[24,-3.8,3.6],1,'فناء مربع تحيط به أنصاف أعمدة، وجنوبًا واجهة بعمودين تؤدي إلى حجرة دفن جانبية فيها كوات. في الفناء حوضان لزراعة الزهور.'],
+ ['المقبرة 3',[48,-2.8,-2.8],[48,-3.8,3.6],1,'فناء أصغر بواجهة ذات أنصاف أعمدة، ومذبح في وسطه.'],
+ ['المقبرة 4',[48,-2.9,-31],[48,-3.8,-24.5],1,'أبعدها نحو الشمال ناحية البحر، وتختلف عن الباقي: أعمدة أسطوانية بين أعمدة مربعة، ومذبح صغير بمصطبة وآخر دائري.']
+];
+const bar=document.getElementById('bar'),btn=[];let fly=null,cutOn=false;
+V.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>go(i);bar.appendChild(b);btn.push(b)});
+function go(i){const v=V[i];fly={t0:performance.now(),a:C.position.clone(),b:new THREE.Vector3(...v[1]),ta:O.target.clone(),tb:new THREE.Vector3(...v[2]),in:v[3]};
+ document.getElementById('it').textContent=v[0];document.getElementById('ix').textContent=v[4];btn.forEach((b,j)=>b.classList.toggle('on',j==i))}
+const cb=document.getElementById('cut');
+function setCut(on){cutOn=on;gmat.opacity=on?.15:1;gmat.depthWrite=!on;ground.castShadow=!on;cb.classList.toggle('on',on);cb.textContent=on?'إخفاء الغرف (إظهار السطح)':'إظهار الغرف تحت الأرض'}
+cb.onclick=()=>setCut(!cutOn);
+R.domElement.addEventListener('pointerdown',()=>{fly=null});
+go(0);
+(function loop(){const t=performance.now();
+ if(fly){let k=Math.min(1,(t-fly.t0)/1600);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;C.position.lerpVectors(fly.a,fly.b,k);O.target.lerpVectors(fly.ta,fly.tb,k);
+  if(k>=1){if(fly.in)O.target.copy(fly.b).add(fly.tb.clone().sub(fly.b).normalize().multiplyScalar(1.2));fly=null}}
+ lights.forEach((l,i)=>l.intensity=.9+Math.sin(t*.008+i*2)*.12);
+ O.update();R.render(S,C);requestAnimationFrame(loop)})();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>

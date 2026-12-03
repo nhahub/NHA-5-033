@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صهاريج الإسكندرية – ثلاثي الأبعاد</title>
+<style>
+:root{--ink:#fff6e6;--panel:rgba(40,30,20,.8);--line:rgba(255,225,170,.35);--gold:#ffd98a;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#fff6e6;--panel:rgba(40,30,20,.8)}}
+:root[data-theme="dark"]{--ink:#fff6e6;--panel:rgba(40,30,20,.8)}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ee;color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",serif}
+canvas{display:block;touch-action:none}
+#title{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,60vw);pointer-events:none;text-shadow:0 1px 8px rgba(30,15,0,.9)}
+#title h1{margin:0;font-size:clamp(20px,4.5vw,30px)}#title p{margin:4px 0 0;font-size:14px;line-height:1.5}
+#ctl{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(6px)}
+#ctl input{width:130px}
+#info{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.7;backdrop-filter:blur(6px)}
+#info h2{margin:0 0 4px;font-size:17px;color:var(--gold)}#info p{margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;flex:none}
+button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="title"><h1>صهاريج الإسكندرية</h1><p>اسحب للدوران، وكبّر بالعجلة أو بإصبعين. اختر مكانًا من الأسفل لتنزل إليه.</p></div>
+<div id="ctl"><label>منسوب المياه<br><input id="wl" type="range" min="0" max="100" value="10"></label><button id="cut">مقطع جانبي</button></div>
+<div id="info"><h2 id="it"></h2><p id="ix"></p></div>
+<div id="bar"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.localClippingEnabled=true;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x9fd0ee);S.fog=new THREE.Fog(0x9fd0ee,100,280);
+const C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,400);C.position.set(32,22,36);
+const O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;O.minDistance=.1;O.maxDistance=150;O.maxPolarAngle=Math.PI*.98;O.target.set(0,-3,-5);
+S.add(new THREE.HemisphereLight(0xdfeeff,0xa09070,.45));
+const sun=new THREE.DirectionalLight(0xfff0d0,1.1);sun.position.set(30,60,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:150});sun.shadow.bias=-.0008;S.add(sun);
+
+const MATS=[],plane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
+const Mat=o=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:1,side:THREE.DoubleSide},o));MATS.push(m);return m};
+function tex(kind){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ if(kind=='brick'){x.fillStyle='#d9c9a6';x.fillRect(0,0,256,256);for(let r=0;r<16;r++)for(let k=-1;k<7;k++){x.fillStyle=`hsl(${24+Math.random()*10},${38+Math.random()*12}%,${52+Math.random()*14}%)`;x.fillRect(k*40+(r%2?20:0)+2,r*16+2,36,12)}}
+ else{x.fillStyle='#b4aa96';x.fillRect(0,0,256,256);for(let i=0;i<300;i++){x.fillStyle=`hsla(40,${10+Math.random()*10}%,${50+Math.random()*25}%,.35)`;x.fillRect(Math.random()*256,Math.random()*256,8+Math.random()*24,4+Math.random()*8)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const brick=Mat({map:tex('brick')}),stone=Mat({map:tex('stone'),flatShading:true}),col=Mat({color:0xb9ad98,flatShading:true}),
+ grass=Mat({color:0x8d9a5c}),waterM=Mat({color:0x2d7f92,transparent:true,opacity:.65,roughness:.2}),beam=Mat({color:0xfff2c0,transparent:true,opacity:.1,blending:THREE.AdditiveBlending,depthWrite:false});
+let P=S;const mk=(g,m,p=[0,0,0],r)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);P.add(o);return o};
+const Bg=(x,y,z)=>new THREE.BoxGeometry(x,y,z),box=(cx,cy,cz,sx,sy,sz,m=brick)=>mk(Bg(sx,sy,sz),m,[cx,cy,cz]);
+const T=.6;
+function wall(ax,pos,y0,y1,a0,a1,ds=[]){const Q=(b0,b1,c0,c1)=>{if(b1-b0<.01||c1-c0<.01)return;const am=(b0+b1)/2,ym=(c0+c1)/2;ax=='x'?box(pos,ym,am,T,c1-c0,b1-b0):box(am,ym,pos,b1-b0,c1-c0,T)};
+ let s=a0;for(const d of ds){Q(s,d[0],y0,y1);Q(d[0],d[1],y0,d[2]);Q(d[0],d[1],d[3],y1);s=d[1]}Q(s,a1,y0,y1)}
+
+const H=8,FL=[-5.5,-10.8,-16.1],CL=[-1,-6.3,-11.6],WELLS=[[-4,4],[4,-4]];
+const hc=(x,z,r)=>{const p=new THREE.Path();p.absarc(x,-z,r,0,6.2832,true);return p};
+const hr=(x0,x1,z0,z1)=>{const p=new THREE.Path();p.moveTo(x0,-z0);p.lineTo(x1,-z0);p.lineTo(x1,-z1);p.lineTo(x0,-z1);return p};
+function slab(y0,y1,holes=[],m=brick){const s=new THREE.Shape();s.moveTo(-8.6,-8.6);s.lineTo(8.6,-8.6);s.lineTo(8.6,8.6);s.lineTo(-8.6,8.6);holes.forEach(h=>s.holes.push(h));
+ const g=new THREE.ExtrudeGeometry(s,{depth:y1-y0,bevelEnabled:false,curveSegments:20});g.rotateX(-Math.PI/2);return mk(g,m,[0,y0,0])}
+const wellH=()=>WELLS.map(w=>hc(w[0],w[1],.9)),ctr=()=>hr(-1.2,1.2,-1.2,1.2);
+slab(CL[0],-.2,wellH());slab(FL[0]-.8,FL[0],[...wellH(),ctr()],stone);slab(FL[1]-.8,FL[1],[...wellH(),ctr()],stone);slab(FL[2]-.8,FL[2],[],stone);
+
+// column
+function column(x,z,fl,k){const g=new THREE.Group();g.position.set(x,fl,z);P=g;S.add(g);
+ mk(new THREE.CylinderGeometry(.5,.55,.25,12),col,[0,.12,0]);mk(new THREE.CylinderGeometry(.36,.4,2.4,14),col,[0,1.45,0]);
+ mk(new THREE.CylinderGeometry(.55,.36,.5,14),col,[0,2.9,0]);mk(Bg(1.1,.15,1.1),col,[0,3.22,0]);
+ if(k%3==0)for(let i=0;i<8;i++){const a=i*.785;mk(new THREE.ConeGeometry(.1,.4,5),col,[Math.cos(a)*.42,2.85,Math.sin(a)*.42])}
+ if(k%3==1)for(const s of[-1,1])mk(new THREE.CylinderGeometry(.14,.14,1,10),col,[s*.45,2.95,0],[Math.PI/2,0,0]);
+ P=S}
+// halls
+const lights=[],waters=[];
+for(let L=0;L<3;L++){const fl=FL[L],cl=CL[L],cy=(fl+cl)/2;
+ wall('z',-(H+T/2),fl,cl,-H-T,H+T,L==0?[[-1.7,1.7,fl,fl+2.8]]:[]);wall('z',H+T/2,fl,cl,-H-T,H+T);
+ wall('x',-(H+T/2),fl,cl,-H,H);wall('x',H+T/2,fl,cl,-H,H,L==0?[[-1.4,1.4,fl,fl+2.2]]:[]);
+ let n=0;for(const x of[-6,-2,2,6])for(const z of[-6,-2,2,6])column(x,z,fl,n++);
+ for(const a of[-6,-2,2,6])for(const b of[-4,0,4]){
+  for(const r of[0,1]){const o=mk(new THREE.TorusGeometry(2,.28,6,16,Math.PI),brick,r?[a,fl+3.15,b]:[b,fl+3.15,a],r?[0,Math.PI/2,0]:undefined);o.scale.y=.45}}
+ const w=mk(new THREE.PlaneGeometry(2*H,2*H),waterM,[0,fl+.1,0],[-Math.PI/2,0,0]);waters.push(w);
+ for(const z of[-4,4]){const l=new THREE.PointLight(0xffb870,.95,15);l.position.set(0,fl+3,z);S.add(l);lights.push(l)}}
+// settling room (east) + door
+box(8.6+2.5,FL[0]-T/2,0,5+2*T,T,6+2*T);box(8.6+2.5,FL[0]+3.2+T/2,0,5+2*T,T,6+2*T);
+wall('x',8.6+5+T/2,FL[0],FL[0]+3.2,-3,3);wall('z',-3-T/2,FL[0],FL[0]+3.2,8.6,13.6);wall('z',3+T/2,FL[0],FL[0]+3.2,8.6,13.6);
+const sw=mk(new THREE.PlaneGeometry(5,6),waterM,[11.1,FL[0]+.9,0],[-Math.PI/2,0,0]);
+const sl=new THREE.PointLight(0xffb870,.9,9);sl.position.set(11,FL[0]+2.5,0);S.add(sl);lights.push(sl);
+// wells
+WELLS.forEach(([x,z])=>{mk(new THREE.CylinderGeometry(.9,.9,16.1,20,1,true),stone,[x,-8.05,z]);mk(new THREE.CylinderGeometry(1.15,1.15,.7,20,1,true),stone,[x,.35,z]);
+ for(let i=0;i<9;i++){const a=i*.7;mk(Bg(.7+Math.random()*.4,.4,.5),stone,[x+Math.cos(a)*1.5,.2,z+Math.sin(a)*1.5],[0,-a,Math.random()*.2])}
+ mk(new THREE.CylinderGeometry(.86,.86,16,20,1,true),beam,[x,-8,z])});
+// stair
+{const n=22,run=.9,rise=.25;for(let i=0;i<n;i++){const z=-29+(i+.5)*run,sh=(i+1)*rise,hb=-FL[0]-sh;
+ if(hb>.02)box(0,FL[0]+hb/2,z,3.4,hb,run,stone);box(-2,-sh/2-.02,z,T,sh,run,stone);box(2,-sh/2-.02,z,T,sh,run,stone)}}
+box(0,FL[0]-T/2,-8.9,3.4,T,.9,stone);
+// canal (surface) feeding the settling room
+mk(new THREE.PlaneGeometry(86,3),waterM,[57,.04,0],[-Math.PI/2,0,0]);
+for(const s of[-1,1])box(57,.2,s*1.9,86,.4,.5,stone);
+
+// ground
+const gs=new THREE.Shape();gs.absarc(0,0,120,0,6.2832,false);
+WELLS.forEach(w=>gs.holes.push(hc(w[0],w[1],.9)));gs.holes.push(hr(-1.7,1.7,-29.7,-8.9));
+const gg=new THREE.ShapeGeometry(gs,40);gg.rotateX(-Math.PI/2);const ground=mk(gg,grass);
+S.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=o!==ground&&o.material!==waterM&&o.material!==beam}});
+
+// controls
+const wl=document.getElementById('wl');
+function water(v){const hw=FL[2]+v/100*(-1-FL[2]);waters.forEach((w,L)=>{w.visible=hw>FL[L]+.15;w.position.y=Math.min(hw,CL[L]-.4)});sw.visible=true}
+wl.oninput=e=>water(+e.target.value);water(10);
+let cutOn=false;const cb=document.getElementById('cut');
+function setCut(on){cutOn=on;MATS.forEach(m=>{m.clippingPlanes=on?[plane]:null;m.needsUpdate=true});cb.classList.toggle('on',on);cb.textContent=on?'إلغاء المقطع':'مقطع جانبي'}
+cb.onclick=()=>setCut(!cutOn);
+
+const V=[
+ ['من الخارج',[32,22,36],[0,-3,-5],0,'على السطح لا يظهر إلا فوهات آبار مبنية بالحجارة ودرج ينزل إلى الأرض، وقناة تأتي من الشرق. تحت الأرض ثلاثة طوابق من القاعات. استخدم «مقطع جانبي» لترى الطوابق من الجانب.'],
+ ['القناة وغرفة الترسيب',[11,-3.6,0],[8.6,-4.2,0],1,'كانت قناة تتفرع من الفرع الكانوبي للنيل (على بُعد نحو 30 كم شرق المدينة) تملأ الصهاريج وقت الفيضان في الصيف، ويُضاف إليها ماء المطر شتاءً. يُترك الماء يرسب ويصفو ثم يصب في الخزانات.'],
+ ['الدرج والطابق الأول',[0,-3.9,-7],[0,-4.2,6],1,'ينزل درج طويل إلى القاعة الأولى، وهي قاعة أعمدة بسقف من الطوب. صهريج النبي دانيال المعروف يتكوّن من ثلاثة طوابق تحت الأرض.'],
+ ['غابة الأعمدة',[-7,-3.9,-7],[4,-4.4,6],1,'نحو 48 عمودًا في أربعة صفوف في الصهريج الأشهر، كثير منها مأخوذ من مبانٍ رومانية وبيزنطية قديمة، بتيجان كورنثية وأيونية متنوعة. الأقواس بينها من الطوب تحمل السقف.'],
+ ['الطابق الثاني',[0,-9.2,-7],[0,-9.6,6],1,'الطوابق متراصة فوق بعضها وتتصل بفتحات وآبار. كل طابق بنفس نظام الأعمدة والأقواس، وهو ما جعل الصهريج يحمل كمية ضخمة من الماء.'],
+ ['الطابق الثالث والمياه',[0,-13.4,-7],[0,-14,6],1,'الطابق الأخير تستقر فيه المياه أطول مدة. حرّك شريط «منسوب المياه» لترى الامتلاء يرتفع من الأسفل.'],
+ ['البئر وشعاع الضوء',[-4,-3.4,1.5],[-4,-.8,4],1,'من فوهة البئر على السطح كان الماء يُسحب بالدلاء. ينزل منها شعاع من ضوء النهار عبر الطوابق.'],
+ ['مقطع جانبي',[0,-8,34],[0,-8,0],0,'مقطع بالطول يُظهر الطوابق الثلاثة والآبار والدرج والقناة وغرفة الترسيب. شبكة الصهاريج ضمّت مئات الغرف وربما آلافًا، وكان بعضها يُعاد بناؤه في العصور الوسطى والعثمانية.']
+];
+const bar=document.getElementById('bar'),btn=[];let fly=null;
+V.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>go(i);bar.appendChild(b);btn.push(b)});
+function go(i){const v=V[i];fly={t0:performance.now(),a:C.position.clone(),b:new THREE.Vector3(...v[1]),ta:O.target.clone(),tb:new THREE.Vector3(...v[2]),in:v[3]};
+ document.getElementById('it').textContent=v[0];document.getElementById('ix').textContent=v[4];btn.forEach((b,j)=>b.classList.toggle('on',j==i));
+ if(i==7&&!cutOn)setCut(true);else if(i!=7&&cutOn&&i<7)setCut(false)}
+R.domElement.addEventListener('pointerdown',()=>{fly=null});
+go(0);
+(function loop(){const t=performance.now();
+ if(fly){let k=Math.min(1,(t-fly.t0)/1600);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;C.position.lerpVectors(fly.a,fly.b,k);O.target.lerpVectors(fly.ta,fly.tb,k);
+  if(k>=1){if(fly.in)O.target.copy(fly.b).add(fly.tb.clone().sub(fly.b).normalize().multiplyScalar(1.2));fly=null}}
+ lights.forEach((l,i)=>l.intensity=.95+Math.sin(t*.006+i*2)*.1);
+ O.update();R.render(S,C);requestAnimationFrame(loop)})();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>

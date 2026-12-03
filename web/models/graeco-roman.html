@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Graeco-Roman Museum (المتحف اليوناني الروماني) — 3D Architectural Visualization</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel, Inter & Amiri (for Arabic calligraphy rendering) -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js Core & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .font-classical {
+            font-family: 'Cinzel', serif;
+        }
+        .font-arabic {
+            font-family: 'Amiri', serif;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.76);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+        /* Projected 3D Hotspots */
+        .hotspot-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            pointer-events: auto;
+            transition: opacity 0.25s ease, transform 0.2s ease;
+        }
+        .hotspot-pin.hidden-behind {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .pulse-ring {
+            animation: pulseRing 2.2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            70% { transform: scale(1.65); opacity: 0; }
+            100% { transform: scale(1.65); opacity: 0; }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Projected 3D Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Top Header & Lighting Mode Controls -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-start justify-between gap-3 pointer-events-none">
+        
+        <!-- Museum Title Card -->
+        <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto max-w-md">
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <span class="text-[11px] uppercase tracking-widest text-amber-300 font-semibold block">Al-Mathaf St • Alexandria, Egypt</span>
+                    <h1 class="font-classical text-base sm:text-xl font-bold text-white leading-tight mt-0.5">
+                        Graeco-Roman Museum
+                    </h1>
+                </div>
+                <div class="text-right">
+                    <span class="font-arabic text-base sm:text-xl font-bold text-amber-200 block leading-tight" dir="rtl">المتحف اليوناني الروماني</span>
+                    <span class="text-[10px] text-slate-300 block">Est. 1892 • Renovated 2023</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lighting Modes & Labels Toggle -->
+        <div class="glass-panel rounded-2xl p-2 pointer-events-auto flex flex-wrap items-center gap-1.5 self-start lg:self-auto">
+            <button data-light="morning" class="light-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">
+                Morning
+            </button>
+            <button data-light="noon" class="light-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 shadow transition">
+                Noon
+            </button>
+            <button data-light="golden" class="light-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-white/10 transition">
+                Golden Hour
+            </button>
+            <button data-light="evening" class="light-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-indigo-200 hover:bg-indigo-500/20 border border-indigo-400/30 transition flex items-center gap-1">
+                <span>✦</span> Evening Illumination
+            </button>
+
+            <div class="h-5 w-[1px] bg-white/15 mx-0.5 hidden sm:block"></div>
+
+            <button id="toggle-hotspots-btn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="hotspot-btn-text">Labels: ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Historical Info Modal Card -->
+    <div id="info-modal" class="fixed right-3 left-3 sm:left-auto sm:right-4 bottom-20 sm:bottom-24 z-30 sm:w-96 glass-panel rounded-2xl p-4 sm:p-5 transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none">
+        <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+                <span id="info-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">Architecture</span>
+                <h2 id="info-title" class="font-classical text-lg font-bold text-white mt-1.5">Neoclassical Portico</h2>
+                <p id="info-arabic" class="font-arabic text-sm text-amber-200 font-bold" dir="rtl">الواجهة الكلاسيكية الحديثة</p>
+            </div>
+            <button id="close-info-btn" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" aria-label="Close info panel">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3"></p>
+        <div id="info-specs" class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10 text-[11px]"></div>
+    </div>
+
+    <!-- Bottom Camera Viewpoints Bar -->
+    <nav class="fixed bottom-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-none">
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+            <button data-preset="portico" class="preset-btn active px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-amber-500 text-slate-950 shadow-md">
+                Front Portico
+            </button>
+            <button data-preset="sign" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Sign & Forecourt
+            </button>
+            <button data-preset="aerial" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Plaza Aerial
+            </button>
+            <button data-preset="atrium" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Rear Glass Atrium
+            </button>
+            <button data-preset="walk" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Street Walk
+            </button>
+        </div>
+    </nav>
+
+    <!-- Controls Hint -->
+    <div class="fixed bottom-16 left-4 z-10 hidden lg:flex items-center gap-2 text-[11px] text-white/85 bg-slate-900/60 backdrop-blur-sm px-3 py-1.5 rounded-full pointer-events-none">
+        <span>Drag to Orbit • Scroll to Zoom • Right-click to Pan</span>
+    </div>
+
+    <script>
+        /**
+         * Graeco-Roman Museum (المتحف اليوناني الروماني) — Alexandria, Egypt
+         * Complete 3D Architectural Model featuring:
+         * - Front Hexastyle Neoclassical Portico, Pediment, Banners & Upper Bronze-Glass Gallery
+         * - Freestanding Bilingual Sign Monolith ("المتحف اليوناني الروماني" / "GRAECO - ROMAN MUSEUM")
+         * - Rear Three-Bay Bronze-Mullioned Glass Atrium Facade & Pitched Skylight Roof
+         * - Expansive Geometric Stone-Paved Plaza with Central Quatrefoil Medallion & Tensile Shade Sails
+         * - Historic Alexandrian Neoclassical Surrounding Buildings & Dynamic Day/Evening Lighting
+         */
+
+        let scene, camera, renderer, controls;
+        let sunLight, hemiLight, fillLight, skyMesh;
+        let lampBulbs = [];
+        let architecturalLights = [];
+        let glassMaterials = [];
+        let hotspotElements = [];
+        let hotspotsVisible = true;
+        let currentLightMode = 'noon';
+
+        // Smooth camera interpolation state
+        const cameraTransition = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0,
+            duration: 1.35
+        };
+
+        // Curated Camera Viewpoints matching the 3 Reference Photos
+        const CAMERA_PRESETS = {
+            portico: {
+                // Matches Reference Photo 2: Angled view capturing Sign Wall on left + Hexastyle Portico + Banners
+                pos: new THREE.Vector3(-25, 6.2, 34),
+                target: new THREE.Vector3(1.5, 6.8, 12)
+            },
+            sign: {
+                // Matches Reference Photo 1: Close-up on the Bilingual Entrance Sign Wall, cypress tree, and upper glass wing
+                pos: new THREE.Vector3(-19.2, 3.4, 26.8),
+                target: new THREE.Vector3(-14.2, 4.4, 15.8)
+            },
+            aerial: {
+                // Matches Reference Photo 3: Elevated aerial perspective over the geometric plaza, tensile canopies, and rear glass facade
+                pos: new THREE.Vector3(0, 34, -56),
+                target: new THREE.Vector3(0, 4.5, -16)
+            },
+            atrium: {
+                // Ground-level view of the Rear 3-Bay Bronze-Glass Atrium & Central Quatrefoil Fountain
+                pos: new THREE.Vector3(0, 5.2, -33),
+                target: new THREE.Vector3(0, 7.8, -11)
+            },
+            walk: {
+                // Pedestrian perspective along Al-Mathaf Street looking toward the grand staircase
+                pos: new THREE.Vector3(24, 2.6, 30),
+                target: new THREE.Vector3(-2, 6.2, 13)
+            }
+        };
+
+        // Interactive Historical & Architectural Hotspots
+        const HOTSPOTS_DATA = [
+            {
+                id: 'portico',
+                title: "Hexastyle Greek Revival Portico",
+                arabic: "الرواق الكلاسيكي ذو الأعمدة الستة",
+                badge: "1895 Neoclassical Facade",
+                position: new THREE.Vector3(0, 11.2, 16.5),
+                cameraPreset: 'portico',
+                description: "Designed by Italian architects Giuseppe Botti and Dietrich Bey, the iconic Greek Revival entrance features six fluted columns supporting a classical triangular pediment with dentil mouldings and ceremonial exhibition banners.",
+                specs: [
+                    { label: "Architectural Order", value: "Greek Revival / Ionic" },
+                    { label: "Original Opening", value: "1892 / 1895 AD" },
+                    { label: "Staircase", value: "13-Step Marble Ascent" },
+                    { label: "Collection", value: "40,000+ Artifacts" }
+                ]
+            },
+            {
+                id: 'signwall',
+                title: "Bilingual Entrance Monolith",
+                arabic: "جدارية المتحف اليوناني الروماني",
+                badge: "2023 Renovation Landmark",
+                position: new THREE.Vector3(-14.5, 4.6, 16.5),
+                cameraPreset: 'sign',
+                description: "Installed during the comprehensive 2023 restoration, this freestanding cream limestone monolith displays raised metallic gold Arabic calligraphy ('المتحف اليوناني الروماني') above engraved bronze English lettering, framed by Mediterranean cypresses.",
+                specs: [
+                    { label: "Stone Cladding", value: "Honed Egyptian Limestone" },
+                    { label: "Arabic Script", value: "Raised Brushed Brass/Gold" },
+                    { label: "Landscaping", value: "Cupressus & Boxwood" },
+                    { label: "Re-inauguration", value: "October 2023" }
+                ]
+            },
+            {
+                id: 'atrium',
+                title: "Upper & Rear Bronze-Glass Atrium",
+                arabic: "البهو الزجاجي العلوي والواجهة الخلفية",
+                badge: "Modern Museum Expansion",
+                position: new THREE.Vector3(0, 11.8, -11.5),
+                cameraPreset: 'atrium',
+                description: "The 2023 modernization added a second-story climate-controlled gallery level enclosed in tinted bronze-gold reflective glass and a soaring three-bay rear atrium overlooking the public cultural plaza.",
+                specs: [
+                    { label: "Glazing", value: "Solar-Control Bronze Glass" },
+                    { label: "Exhibition Levels", value: "27 Galleries + Atrium" },
+                    { label: "Roof Structure", value: "Clerestory Skylight Monitor" },
+                    { label: "Facade Rhythm", value: "Giant Order Pilasters" }
+                ]
+            },
+            {
+                id: 'plaza',
+                title: "Tensile-Shaded Cultural Plaza",
+                arabic: "الساحة الثقافية والمظلات المعمارية",
+                badge: "Public Forecourt & Fountain",
+                position: new THREE.Vector3(0, 3.2, -32),
+                cameraPreset: 'aerial',
+                description: "An expansive geometric paved plaza featuring a central quatrefoil water feature, radial stone inlays, symmetrical rows of tensioned architectural fabric shade sails, classic multi-globe street lamps, and an underground service ramp.",
+                specs: [
+                    { label: "Paving Pattern", value: "Interlocking Granite & Basalt" },
+                    { label: "Canopies", value: "10 Tensile PTFE Shade Sails" },
+                    { label: "Centerpiece", value: "Circular Quatrefoil Basin" },
+                    { label: "Lighting", value: "Heritage Triple-Globe Lamps" }
+                ]
+            }
+        ];
+
+        /**
+         * Procedural Canvas Textures for Limestone Ashlar, Geometric Paving, Banners & Bilingual Sign
+         */
+        function createAshlarLimestoneTexture() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Warm Alexandrian cream-buff limestone base
+            ctx.fillStyle = '#e4d6be';
+            ctx.fillRect(0, 0, size, size);
+
+            // Subtle natural stone tonal variation
+            for (let i = 0; i < 6000; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const s = 1 + Math.random() * 2.5;
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(180, 160, 130, 0.22)' : 'rgba(255, 250, 240, 0.25)';
+                ctx.fillRect(x, y, s, s);
+            }
+
+            // Crisp ashlar stone block courses
+            const rows = 8;
+            const cols = 4;
+            const rowH = size / rows;
+            const colW = size / cols;
+
+            ctx.strokeStyle = 'rgba(145, 128, 102, 0.45)';
+            ctx.lineWidth = 2;
+
+            for (let r = 0; r < rows; r++) {
+                const y = r * rowH;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(size, y);
+                ctx.stroke();
+
+                const offset = (r % 2) * (colW * 0.5);
+                for (let c = 0; c <= cols; c++) {
+                    const x = (c * colW + offset) % size;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x, y + rowH);
+                    ctx.stroke();
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 2);
+            return tex;
+        }
+
+        function createBilingualSignTexture() {
+            const w = 1024;
+            const h = 640;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            // Honed cream limestone slab background
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#e8dcc6');
+            grad.addColorStop(0.5, '#dfd1b8');
+            grad.addColorStop(1, '#d6c6aa');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Subtle stone grain
+            for (let i = 0; i < 8000; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(140,120,95,0.08)' : 'rgba(255,255,255,0.12)';
+                ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+            }
+
+            // Soft drop shadow for 3D raised metallic Arabic calligraphy
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 116px "Amiri", serif';
+
+            // Shadow offset
+            ctx.fillStyle = 'rgba(65, 48, 25, 0.35)';
+            ctx.fillText('المتحف اليوناني الروماني', w / 2 + 5, h * 0.38 + 6);
+
+            // Metallic gold gradient fill
+            const goldGrad = ctx.createLinearGradient(w * 0.2, h * 0.25, w * 0.8, h * 0.48);
+            goldGrad.addColorStop(0, '#b88928');
+            goldGrad.addColorStop(0.35, '#edd07b');
+            goldGrad.addColorStop(0.65, '#9e721b');
+            goldGrad.addColorStop(1, '#dfc066');
+            ctx.fillStyle = goldGrad;
+            ctx.fillText('المتحف اليوناني الروماني', w / 2, h * 0.38);
+
+            // Engraved bronze-brown English lettering below
+            ctx.font = '600 44px "Cinzel", serif';
+            ctx.fillStyle = 'rgba(255, 250, 240, 0.5)';
+            ctx.fillText('GRAECO - ROMAN MUSEUM', w / 2 + 1.5, h * 0.65 + 1.5);
+            ctx.fillStyle = '#5c4b36';
+            ctx.fillText('GRAECO - ROMAN MUSEUM', w / 2, h * 0.65);
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        function createBannerTexture(primaryHex, secondaryHex, titleTop, titleBottom) {
+            const w = 256;
+            const h = 768;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            // Rich fabric gradient
+            const grad = ctx.createLinearGradient(0, 0, 0, h);
+            grad.addColorStop(0, primaryHex);
+            grad.addColorStop(1, secondaryHex);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Gold classical border frame
+            ctx.strokeStyle = '#e5c158';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(16, 16, w - 32, h - 32);
+
+            // Stylized classical statue medallion silhouette in center
+            ctx.fillStyle = 'rgba(255, 248, 235, 0.9)';
+            ctx.beginPath();
+            ctx.arc(w / 2, h * 0.46, 62, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Classical bust / figure motif inside circle
+            ctx.fillStyle = primaryHex;
+            ctx.beginPath();
+            ctx.arc(w / 2, h * 0.41, 18, 0, Math.PI * 2); // head
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(w / 2 - 28, h * 0.53);
+            ctx.quadraticCurveTo(w / 2, h * 0.43, w / 2 + 28, h * 0.53);
+            ctx.fill();
+
+            // Top & bottom banner typography
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.font = 'bold 20px "Amiri", serif';
+            ctx.fillText(titleTop, w / 2, 76);
+
+            ctx.font = '600 15px "Cinzel", serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.fillText(titleBottom, w / 2, h - 76);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createGeometricPlazaTexture() {
+            const size = 1024;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Base light beige-grey granite paving
+            ctx.fillStyle = '#c8c3b8';
+            ctx.fillRect(0, 0, size, size);
+
+            // Subtle stone speckle
+            for (let i = 0; i < 16000; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(90,92,96,0.12)' : 'rgba(255,255,255,0.14)';
+                ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+            }
+
+            // Diamond & band geometric inlays (seen in all 3 reference photos)
+            const step = 128;
+            ctx.strokeStyle = '#757980';
+            ctx.lineWidth = 4;
+
+            for (let y = 0; y < size; y += step) {
+                for (let x = 0; x < size; x += step) {
+                    // Outer tile grid
+                    ctx.strokeRect(x, y, step, step);
+
+                    // Inscribed diagonal diamond
+                    ctx.fillStyle = ((x / step + y / step) % 2 === 0) ? 'rgba(115, 120, 128, 0.28)' : 'rgba(218, 208, 190, 0.35)';
+                    ctx.beginPath();
+                    ctx.moveTo(x + step / 2, y + 10);
+                    ctx.lineTo(x + step - 10, y + step / 2);
+                    ctx.lineTo(x + step / 2, y + step - 10);
+                    ctx.lineTo(x + 10, y + step / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(14, 14);
+            tex.anisotropy = 4;
+            return tex;
+        }
+
+        // Shared Materials
+        let MAT = {};
+        function initMaterials() {
+            const ashlarTex = createAshlarLimestoneTexture();
+            const plazaTex = createGeometricPlazaTexture();
+            const signTex = createBilingualSignTexture();
+            const redBannerTex = createBannerTexture('#8b1e24', '#5c1015', 'المتحف اليوناني الروماني', 'ALEXANDRIA');
+            const blueBannerTex = createBannerTexture('#1d4ed8', '#1e3a8a', 'تاريخ الإسكندرية', 'HERITAGE');
+
+            const atriumGlassMat = new THREE.MeshStandardMaterial({
+                color: 0x3b3528,
+                emissive: 0x000000,
+                emissiveIntensity: 0.0,
+                roughness: 0.14,
+                metalness: 0.82
+            });
+            glassMaterials.push(atriumGlassMat);
+
+            MAT = {
+                limestoneAshlar: new THREE.MeshStandardMaterial({
+                    map: ashlarTex,
+                    roughness: 0.68,
+                    metalness: 0.03
+                }),
+                limestoneSmooth: new THREE.MeshStandardMaterial({
+                    color: 0xe6d9c3,
+                    roughness: 0.58,
+                    metalness: 0.04
+                }),
+                limestoneTrim: new THREE.MeshStandardMaterial({
+                    color: 0xd8c7aa,
+                    roughness: 0.62,
+                    metalness: 0.04
+                }),
+                marbleSteps: new THREE.MeshStandardMaterial({
+                    color: 0xede8df,
+                    roughness: 0.42,
+                    metalness: 0.06
+                }),
+                signWallFace: new THREE.MeshStandardMaterial({
+                    map: signTex,
+                    roughness: 0.52,
+                    metalness: 0.08
+                }),
+                redBanner: new THREE.MeshStandardMaterial({
+                    map: redBannerTex,
+                    roughness: 0.75,
+                    side: THREE.DoubleSide
+                }),
+                blueBanner: new THREE.MeshStandardMaterial({
+                    map: blueBannerTex,
+                    roughness: 0.75,
+                    side: THREE.DoubleSide
+                }),
+                bronzeMetal: new THREE.MeshStandardMaterial({
+                    color: 0x5c4932,
+                    roughness: 0.35,
+                    metalness: 0.78
+                }),
+                terracottaGoldRoof: new THREE.MeshStandardMaterial({
+                    color: 0x9c7b4c,
+                    roughness: 0.45,
+                    metalness: 0.45
+                }),
+                atriumGlass: atriumGlassMat,
+                plazaPaving: new THREE.MeshStandardMaterial({
+                    map: plazaTex,
+                    roughness: 0.76,
+                    metalness: 0.04
+                }),
+                asphaltRoad: new THREE.MeshStandardMaterial({
+                    color: 0x3b4048,
+                    roughness: 0.88
+                }),
+                tensileFabric: new THREE.MeshStandardMaterial({
+                    color: 0xf6efe2,
+                    roughness: 0.65,
+                    metalness: 0.02,
+                    side: THREE.DoubleSide
+                }),
+                wroughtIron: new THREE.MeshStandardMaterial({
+                    color: 0x1c2026,
+                    roughness: 0.4,
+                    metalness: 0.75
+                }),
+                foliageDark: new THREE.MeshStandardMaterial({
+                    color: 0x2d4a22,
+                    roughness: 0.82
+                }),
+                foliageBright: new THREE.MeshStandardMaterial({
+                    color: 0x456b32,
+                    roughness: 0.78
+                }),
+                waterBasin: new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    roughness: 0.12,
+                    metalness: 0.3
+                }),
+                neighborOchre: new THREE.MeshStandardMaterial({
+                    color: 0xd9be93,
+                    roughness: 0.78
+                }),
+                neighborCream: new THREE.MeshStandardMaterial({
+                    color: 0xe8dcc8,
+                    roughness: 0.75
+                })
+            };
+        }
+
+        /**
+         * Helper: Create a fluted Classical Greek Revival Column with Attic Base & Ionic/Doric Capital
+         */
+        function createClassicalColumn(height = 8.4, radius = 0.48) {
+            const col = new THREE.Group();
+
+            // Square Plinth & Moulded Attic Base
+            const plinth = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.8, 0.32, radius * 2.8), MAT.limestoneTrim);
+            plinth.position.y = 0.16;
+            plinth.castShadow = true;
+            plinth.receiveShadow = true;
+            col.add(plinth);
+
+            const torus = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.12, 0.11, 12, 28), MAT.limestoneSmooth);
+            torus.rotation.x = Math.PI / 2;
+            torus.position.y = 0.42;
+            col.add(torus);
+
+            // Tapered Fluted Shaft (20 flutes simulated via radial segments & subtle ridges)
+            const shaftH = height - 1.15;
+            const shaftGeo = new THREE.CylinderGeometry(radius * 0.86, radius, shaftH, 24);
+            const shaft = new THREE.Mesh(shaftGeo, MAT.limestoneSmooth);
+            shaft.position.y = 0.5 + shaftH / 2;
+            shaft.castShadow = true;
+            shaft.receiveShadow = true;
+            col.add(shaft);
+
+            // Classical Capital (Echinus + Volute Scrolls + Abacus)
+            const capY = 0.5 + shaftH;
+            const necking = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.88, 0.06, 10, 24), MAT.limestoneTrim);
+            necking.rotation.x = Math.PI / 2;
+            necking.position.y = capY + 0.05;
+            col.add(necking);
+
+            const echinus = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.15, radius * 0.88, 0.28, 24), MAT.limestoneSmooth);
+            echinus.position.y = capY + 0.22;
+            col.add(echinus);
+
+            // Ionic Corner Scrolls
+            [-radius * 0.92, radius * 0.92].forEach(vx => {
+                const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, radius * 1.75, 16), MAT.limestoneTrim);
+                scroll.rotation.x = Math.PI / 2;
+                scroll.position.set(vx, capY + 0.34, 0);
+                col.add(scroll);
+            });
+
+            const abacus = new THREE.Mesh(new THREE.BoxGeometry(radius * 2.55, 0.22, radius * 2.55), MAT.limestoneTrim);
+            abacus.position.y = capY + 0.52;
+            abacus.castShadow = true;
+            col.add(abacus);
+
+            return col;
+        }
+
+        /**
+         * Helper: Create Classic Black Wrought-Iron Multi-Globe Street Lamp
+         */
+        function createStreetLamp(isDouble = true) {
+            const lamp = new THREE.Group();
+
+            // Fluted cast-iron base & pole
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.75, 12), MAT.wroughtIron);
+            base.position.y = 0.375;
+            base.castShadow = true;
+            lamp.add(base);
+
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 4.1, 12), MAT.wroughtIron);
+            pole.position.y = 2.75;
+            pole.castShadow = true;
+            lamp.add(pole);
+
+            // Crossbar & Glass Globes
+            const offsets = isDouble ? [-0.42, 0.42] : [0];
+            if (isDouble) {
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.07), MAT.wroughtIron);
+                arm.position.y = 4.78;
+                lamp.add(arm);
+            }
+
+            offsets.forEach(ox => {
+                const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.16, 12), MAT.wroughtIron);
+                holder.position.set(ox, 4.86, 0);
+                lamp.add(holder);
+
+                const bulbMat = new THREE.MeshStandardMaterial({
+                    color: 0xfffbeb,
+                    emissive: 0xffd166,
+                    emissiveIntensity: 0.25,
+                    roughness: 0.2
+                });
+                const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), bulbMat);
+                globe.position.set(ox, 5.1, 0);
+                lamp.add(globe);
+                lampBulbs.push(bulbMat);
+            });
+
+            return lamp;
+        }
+
+        /**
+         * Build 1: Main Graeco-Roman Museum Building
+         * - Front Hexastyle Greek Revival Portico (+Z facing Al-Mathaf St)
+         * - Side Neoclassical Ashlar Wings + Upper Bronze-Tinted Glass Gallery
+         * - Rear 3-Bay Bronze-Mullioned Glass Atrium Facade (-Z facing the Public Plaza)
+         */
+        function buildMuseumBuilding() {
+            const museum = new THREE.Group();
+            museum.position.set(0, 0, 2.0); // Centered around z = +2.0 (Front at z = +16, Rear at z = -12)
+
+            // 1. Raised Stylobate Podium Base (1.65m high across entire museum footprint)
+            const podium = new THREE.Mesh(new THREE.BoxGeometry(44, 1.65, 26), MAT.limestoneTrim);
+            podium.position.set(0, 0.825, 0);
+            podium.castShadow = true;
+            podium.receiveShadow = true;
+            museum.add(podium);
+
+            // 2. Main Two-Story Neoclassical Core Body
+            const coreBody = new THREE.Mesh(new THREE.BoxGeometry(42.6, 10.6, 24.6), MAT.limestoneAshlar);
+            coreBody.position.set(0, 1.65 + 5.3, 0);
+            coreBody.castShadow = true;
+            coreBody.receiveShadow = true;
+            museum.add(coreBody);
+
+            // Classical Horizontal Entablature & Moulded Cornice Wrapping the Building
+            const corniceBelt = new THREE.Mesh(new THREE.BoxGeometry(43.8, 0.55, 25.8), MAT.limestoneTrim);
+            corniceBelt.position.set(0, 12.1, 0);
+            corniceBelt.castShadow = true;
+            museum.add(corniceBelt);
+
+            // Architectural Uplights along lower facade
+            [-14, -7, 7, 14].forEach(lx => {
+                const upLight = new THREE.PointLight(0xffb74d, 0, 18);
+                upLight.position.set(lx, 2.4, 13.5);
+                museum.add(upLight);
+                architecturalLights.push(upLight);
+            });
+
+            // 3. FRONT HEXASTYLE GREEK REVIVAL PORTICO (Facing +Z)
+            const portico = new THREE.Group();
+            portico.position.set(0, 0, 12.3);
+
+            // Portico Stylobate Terrace & 13-Step Marble Entrance Staircase
+            const porticoDeck = new THREE.Mesh(new THREE.BoxGeometry(17.6, 1.65, 5.2), MAT.marbleSteps);
+            porticoDeck.position.set(0, 0.825, 2.2);
+            porticoDeck.castShadow = true;
+            porticoDeck.receiveShadow = true;
+            portico.add(porticoDeck);
+
+            const numSteps = 11;
+            for (let s = 0; s < numSteps; s++) {
+                const t = s / numSteps;
+                const stepH = 1.65 / numSteps;
+                const step = new THREE.Mesh(
+                    new THREE.BoxGeometry(15.8, stepH, 0.36),
+                    MAT.marbleSteps
+                );
+                step.position.set(0, stepH * (s + 0.5), 4.8 + (numSteps - s) * 0.34);
+                step.castShadow = true;
+                step.receiveShadow = true;
+                portico.add(step);
+            }
+
+            // Flanking Staircase Cheek Walls (Balustrades)
+            [-8.2, 8.2].forEach(cx => {
+                const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.95, 4.2), MAT.limestoneTrim);
+                cheek.position.set(cx, 0.975, 6.4);
+                cheek.castShadow = true;
+                portico.add(cheek);
+            });
+
+            // Six Monumental Fluted Columns (Hexastyle)
+            const colXPositions = [-7.2, -4.32, -1.44, 1.44, 4.32, 7.2];
+            colXPositions.forEach(cx => {
+                const column = createClassicalColumn(8.6, 0.5);
+                column.position.set(cx, 1.65, 3.8);
+                portico.add(column);
+            });
+
+            // Side Anta Pilasters on Portico Porch Walls
+            [-7.4, 7.4].forEach(px => {
+                const pilaster = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.6, 1.2), MAT.limestoneSmooth);
+                pilaster.position.set(px, 1.65 + 4.3, 0.4);
+                pilaster.castShadow = true;
+                portico.add(pilaster);
+            });
+
+            // Grand Bronze-Framed Entrance Portal inside the Shaded Porch
+            const portalFrame = new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.4, 0.45), MAT.limestoneTrim);
+            portalFrame.position.set(0, 1.65 + 2.7, 0.1);
+            portico.add(portalFrame);
+
+            const entranceDoors = new THREE.Mesh(new THREE.BoxGeometry(3.5, 4.6, 0.2), MAT.bronzeMetal);
+            entranceDoors.position.set(0, 1.65 + 2.3, 0.25);
+            portico.add(entranceDoors);
+
+            // Hanging Museum Exhibition Banners (Crimson Red on left, Royal Blue on right, matching Ref Photo 2)
+            const leftBanner = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 5.6), MAT.redBanner);
+            leftBanner.position.set(-5.76, 1.65 + 4.7, 3.55);
+            portico.add(leftBanner);
+
+            const rightBanner = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 5.6), MAT.blueBanner);
+            rightBanner.position.set(5.76, 1.65 + 4.7, 3.55);
+            portico.add(rightBanner);
+
+            // Classical Architrave, Frieze & Dentil Cornice above Columns
+            const architrave = new THREE.Mesh(new THREE.BoxGeometry(17.4, 1.15, 4.9), MAT.limestoneSmooth);
+            architrave.position.set(0, 10.25 + 0.575, 2.1);
+            architrave.castShadow = true;
+            portico.add(architrave);
+
+            // Triangular Greek Pediment (Extruded Custom Shape)
+            const pedWidth = 18.2;
+            const pedHeight = 3.25;
+            const pedDepth = 5.1;
+            const pedShape = new THREE.Shape();
+            pedShape.moveTo(-pedWidth / 2, 0);
+            pedShape.lineTo(pedWidth / 2, 0);
+            pedShape.lineTo(0, pedHeight);
+            pedShape.closePath();
+
+            const pedGeo = new THREE.ExtrudeGeometry(pedShape, {
+                depth: pedDepth,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                steps: 1,
+                bevelSize: 0.14,
+                bevelThickness: 0.14
+            });
+            const pediment = new THREE.Mesh(pedGeo, MAT.limestoneSmooth);
+            pediment.position.set(0, 11.4, -0.4);
+            pediment.castShadow = true;
+            portico.add(pediment);
+
+            // Recessed Tympanum Relief Triangle on Front of Pediment
+            const tympShape = new THREE.Shape();
+            tympShape.moveTo(-pedWidth * 0.42, 0.25);
+            tympShape.lineTo(pedWidth * 0.42, 0.25);
+            tympShape.lineTo(0, pedHeight * 0.8);
+            tympShape.closePath();
+            const tympanum = new THREE.Mesh(new THREE.ShapeGeometry(tympShape), MAT.limestoneTrim);
+            tympanum.position.set(0, 11.4, pedDepth - 0.24);
+            portico.add(tympanum);
+
+            museum.add(portico);
+
+            // 4. SIDE WINGS: Recessed Classical Window Bays + Upper Modern Bronze/Gold Glass Gallery
+            [-14.8, 14.8].forEach(wingX => {
+                // Ground/First-floor classical pilasters & blind window niches
+                for (let b = -1; b <= 1; b++) {
+                    const bayX = wingX + b * 3.6;
+                    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.65, 9.6, 0.45), MAT.limestoneTrim);
+                    pilaster.position.set(bayX - 1.8, 1.65 + 4.8, 12.35);
+                    portico.parent.add(pilaster);
+
+                    const niche = new THREE.Mesh(new THREE.BoxGeometry(2.1, 4.2, 0.25), MAT.limestoneTrim);
+                    niche.position.set(bayX, 1.65 + 5.2, 12.25);
+                    museum.add(niche);
+                }
+
+                // Modern Upper-Level Tinted Bronze/Gold Glass Atrium Extension (visible in Ref Photos 1 & 2)
+                const upperGlassBox = new THREE.Mesh(new THREE.BoxGeometry(12.2, 3.1, 22.8), MAT.atriumGlass);
+                upperGlassBox.position.set(wingX, 12.35 + 1.55, -0.2);
+                upperGlassBox.castShadow = true;
+                museum.add(upperGlassBox);
+
+                // Bronze vertical mullions on the upper glass gallery
+                for (let m = -5; m <= 5; m++) {
+                    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.15, 23.0), MAT.bronzeMetal);
+                    mullion.position.set(wingX + m * 1.15, 12.35 + 1.55, -0.2);
+                    museum.add(mullion);
+                }
+
+                // Overhanging Modern Eave Roof over Upper Glass Wing
+                const eaveRoof = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.38, 24.4), MAT.terracottaGoldRoof);
+                eaveRoof.position.set(wingX, 15.65, -0.2);
+                eaveRoof.castShadow = true;
+                museum.add(eaveRoof);
+            });
+
+            // 5. REAR NEOCLASSICAL + 3-BAY BRONZE GLASS ATRIUM FACADE (Facing -Z Plaza, Ref Photo 3)
+            const rearFacade = new THREE.Group();
+            rearFacade.position.set(0, 0, -12.3);
+
+            // Central Projecting Atrium Pavilion
+            const rearCenterPavilion = new THREE.Mesh(new THREE.BoxGeometry(16.8, 13.6, 2.2), MAT.limestoneSmooth);
+            rearCenterPavilion.position.set(0, 1.65 + 6.8, -0.6);
+            rearCenterPavilion.castShadow = true;
+            rearFacade.add(rearCenterPavilion);
+
+            // Three Tall Vertical Bronze-and-Gold Mullioned Atrium Windows
+            [-4.4, 0, 4.4].forEach(winX => {
+                const glassPane = new THREE.Mesh(new THREE.BoxGeometry(3.1, 10.6, 0.35), MAT.atriumGlass);
+                glassPane.position.set(winX, 1.65 + 5.8, -1.65);
+                rearFacade.add(glassPane);
+
+                // Horizontal bronze transoms dividing each tall window into 3 tiers
+                [4.2, 7.6, 11.0].forEach(ty => {
+                    const transom = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.16, 0.45), MAT.bronzeMetal);
+                    transom.position.set(winX, ty, -1.65);
+                    rearFacade.add(transom);
+                });
+            });
+
+            // Giant Order Limestone Pilasters framing the 3 Atrium Bays
+            [-6.6, -2.2, 2.2, 6.6].forEach(px => {
+                const giantPilaster = new THREE.Mesh(new THREE.BoxGeometry(0.95, 12.4, 0.65), MAT.limestoneTrim);
+                giantPilaster.position.set(px, 1.65 + 6.2, -1.75);
+                giantPilaster.castShadow = true;
+                rearFacade.add(giantPilaster);
+            });
+
+            // Flanking Symmetrical Rear Corner Pavilions (seen on left & right of rear elevation in Ref Photo 3)
+            [-16.4, 16.4].forEach(pavX => {
+                const sidePav = new THREE.Mesh(new THREE.BoxGeometry(10.2, 9.6, 2.4), MAT.limestoneSmooth);
+                sidePav.position.set(pavX, 1.65 + 4.8, -0.8);
+                sidePav.castShadow = true;
+                rearFacade.add(sidePav);
+
+                // Recessed classical relief frame on corner pavilions
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(6.8, 5.4, 0.35), MAT.limestoneTrim);
+                frame.position.set(pavX, 1.65 + 4.8, -1.95);
+                rearFacade.add(frame);
+            });
+
+            // Rear Plaza Uplights
+            [-5, 0, 5].forEach(rx => {
+                const rLight = new THREE.PointLight(0xffb74d, 0, 20);
+                rLight.position.set(rx, 3.0, -3.5);
+                rearFacade.add(rLight);
+                architecturalLights.push(rLight);
+            });
+
+            museum.add(rearFacade);
+
+            // 6. Central Pitched Bronze-Gold Roof & Clerestory Skylight Monitor
+            const mainRoof = new THREE.Mesh(new THREE.BoxGeometry(20.5, 1.8, 23.5), MAT.terracottaGoldRoof);
+            mainRoof.position.set(0, 14.8, 0);
+            mainRoof.castShadow = true;
+            museum.add(mainRoof);
+
+            const skylightMonitor = new THREE.Mesh(new THREE.BoxGeometry(11.5, 1.1, 14.0), MAT.atriumGlass);
+            skylightMonitor.position.set(0, 16.2, 0);
+            museum.add(skylightMonitor);
+
+            scene.add(museum);
+        }
+
+        /**
+         * Build 2: Bilingual Monumental Entrance Sign Wall & Front Forecourt
+         * Matches Reference Photos 1 & 2:
+         * - Freestanding limestone slab on left side of front forecourt
+         * - Raised gold Arabic calligraphy ("المتحف اليوناني الروماني") + English ("GRAECO - ROMAN MUSEUM")
+         * - Low planter bed with manicured boxwood shrubs & slender cypress trees
+         */
+        function buildEntranceSignAndForecourt() {
+            const forecourt = new THREE.Group();
+
+            // 1. Monumental Bilingual Sign Wall (Positioned on front-left forecourt at x = -14.5, z = +16.4)
+            const signGroup = new THREE.Group();
+            signGroup.position.set(-14.5, 0, 16.4);
+
+            // Low raised stone planter plinth around the sign wall
+            const planterCurb = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.45, 2.8), MAT.limestoneTrim);
+            planterCurb.position.y = 0.225;
+            planterCurb.castShadow = true;
+            planterCurb.receiveShadow = true;
+            signGroup.add(planterCurb);
+
+            // Main Monolithic Limestone Sign Wall Body
+            const wallBody = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.35, 0.68), MAT.limestoneSmooth);
+            wallBody.position.y = 0.45 + 2.175;
+            wallBody.castShadow = true;
+            wallBody.receiveShadow = true;
+            signGroup.add(wallBody);
+
+            // Front Bilingual Calligraphic Plaque Face
+            const frontPlaque = new THREE.Mesh(new THREE.PlaneGeometry(6.72, 4.28), MAT.signWallFace);
+            frontPlaque.position.set(0, 0.45 + 2.175, 0.345);
+            signGroup.add(frontPlaque);
+
+            // Dedicated Ground Spotlight illuminating the Bilingual Sign Wall at night
+            const signSpot = new THREE.PointLight(0xffcc66, 0, 12);
+            signSpot.position.set(0, 1.2, 2.2);
+            signGroup.add(signSpot);
+            architecturalLights.push(signSpot);
+
+            // Manicured Boxwood Shrubs along the planter base
+            for (let sx = -3.8; sx <= 3.8; sx += 0.76) {
+                const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), MAT.foliageBright);
+                shrub.scale.set(1.1, 0.75, 0.95);
+                shrub.position.set(sx, 0.65, 0.92);
+                shrub.castShadow = true;
+                signGroup.add(shrub);
+            }
+
+            // Slender Mediterranean Cypress Trees flanking the Sign Wall (prominent in Ref Photo 1)
+            [
+                { x: 3.65, z: 1.95, h: 4.4 },
+                { x: -4.6, z: 0.4, h: 4.8 }
+            ].forEach(c => {
+                const cypress = new THREE.Group();
+                cypress.position.set(c.x, 0, c.z);
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.8, 8), MAT.bronzeMetal);
+                trunk.position.y = 0.4;
+                cypress.add(trunk);
+
+                const crown = new THREE.Mesh(new THREE.ConeGeometry(0.46, c.h, 12), MAT.foliageDark);
+                crown.position.y = 0.7 + c.h / 2;
+                crown.castShadow = true;
+                cypress.add(crown);
+
+                signGroup.add(cypress);
+            });
+
+            forecourt.add(signGroup);
+
+            // 2. Heritage Wrought-Iron Street Lamps along the Front Pedestrian Promenade
+            const frontLampPositions = [-21.5, -10.5, -6.2, 6.2, 10.5, 20.5];
+            frontLampPositions.forEach(lx => {
+                const lamp = createStreetLamp(true);
+                lamp.position.set(lx, 0, 19.6);
+                forecourt.add(lamp);
+            });
+
+            // 3. Flagpoles flanking the Grand Portico Entrance (Egyptian Flag colors)
+            [-9.6, 9.6].forEach(fx => {
+                const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 10.5, 12), MAT.marbleSteps);
+                pole.position.set(fx, 5.25, 17.5);
+                pole.castShadow = true;
+                forecourt.add(pole);
+            });
+
+            scene.add(forecourt);
+        }
+
+        /**
+         * Build 3: Rear / Aerial Renovated Public Plaza (Reference Photo 3)
+         * - Geometric grey-and-beige stone paving
+         * - Central Circular Medallion with Quatrefoil Water Fountain Basin
+         * - Two Symmetrical Rows of 5 Architectural Tensile White/Cream Shade Sails
+         * - Conical Trimmed Shrubs in Stone Planters, Heritage Street Lamps, and Underground Ramp
+         */
+        function buildRearPublicPlaza() {
+            const plazaGroup = new THREE.Group();
+
+            // 1. Expansive Geometric Stone-Paved Ground covering the entire museum block
+            const mainPaving = new THREE.Mesh(new THREE.PlaneGeometry(92, 98), MAT.plazaPaving);
+            mainPaving.rotation.x = -Math.PI / 2;
+            mainPaving.position.set(0, 0.01, -6);
+            mainPaving.receiveShadow = true;
+            plazaGroup.add(mainPaving);
+
+            // 2. Central Circular Plaza Medallion & Quatrefoil Water Feature (at x = 0, z = -31)
+            const centerZ = -31;
+            const outerRing = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 0.06, 48), MAT.limestoneTrim);
+            outerRing.position.set(0, 0.03, centerZ);
+            outerRing.receiveShadow = true;
+            plazaGroup.add(outerRing);
+
+            const innerDisc = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 7.6, 0.08, 48), MAT.plazaPaving);
+            innerDisc.position.set(0, 0.04, centerZ);
+            innerDisc.receiveShadow = true;
+            plazaGroup.add(innerDisc);
+
+            // Quatrefoil Raised Stone Fountain Curb + Reflective Water Basin
+            const quatrefoilGroup = new THREE.Group();
+            quatrefoilGroup.position.set(0, 0.08, centerZ);
+
+            const centralSquare = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.48, 4.2), MAT.limestoneSmooth);
+            centralSquare.position.y = 0.24;
+            centralSquare.castShadow = true;
+            centralSquare.receiveShadow = true;
+            quatrefoilGroup.add(centralSquare);
+
+            const waterCenter = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 3.6), MAT.waterBasin);
+            waterCenter.position.y = 0.25;
+            quatrefoilGroup.add(waterCenter);
+
+            // Four semicircular lobes forming the quatrefoil geometry
+            [
+                [0, 2.1], [0, -2.1], [2.1, 0], [-2.1, 0]
+            ].forEach(([lx, lz]) => {
+                const lobeCurb = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.48, 24), MAT.limestoneSmooth);
+                lobeCurb.position.set(lx, 0.24, lz);
+                lobeCurb.castShadow = true;
+                quatrefoilGroup.add(lobeCurb);
+
+                const lobeWater = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.5, 24), MAT.waterBasin);
+                lobeWater.position.set(lx, 0.25, lz);
+                quatrefoilGroup.add(lobeWater);
+            });
+
+            plazaGroup.add(quatrefoilGroup);
+
+            // 3. Symmetrical Rows of Architectural Tensile Fabric Shade Sails (5 on Left, 5 on Right)
+            // Custom curved hyperbolic-paraboloid tensile membrane geometry
+            function createTensileSailMesh() {
+                const geo = new THREE.PlaneGeometry(6.8, 5.4, 12, 12);
+                geo.rotateX(-Math.PI / 2);
+                const pos = geo.attributes.position;
+                for (let i = 0; i < pos.count; i++) {
+                    const x = pos.getX(i);
+                    const z = pos.getZ(i);
+                    // Hyperbolic paraboloid sag & corner lift
+                    const normX = x / 3.4;
+                    const normZ = z / 2.7;
+                    const hypar = (normX * normX - normZ * normZ) * 0.48;
+                    pos.setY(i, hypar);
+                }
+                geo.computeVertexNormals();
+                const mesh = new THREE.Mesh(geo, MAT.tensileFabric);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                return mesh;
+            }
+
+            const sailZCoords = [-21.5, -26.8, -32.1, -37.4, -42.7];
+            [-17.5, 17.5].forEach(sideX => {
+                sailZCoords.forEach(sz => {
+                    const canopyUnit = new THREE.Group();
+                    canopyUnit.position.set(sideX, 0, sz);
+
+                    const sail = createTensileSailMesh();
+                    sail.position.y = 4.55;
+                    sail.rotation.z = sideX < 0 ? -0.08 : 0.08;
+                    canopyUnit.add(sail);
+
+                    // Four angled steel support masts at the corners of each tensile canopy
+                    [
+                        [-3.2, -2.5], [3.2, -2.5], [-3.2, 2.5], [3.2, 2.5]
+                    ].forEach(([mx, mz]) => {
+                        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.9, 10), MAT.wroughtIron);
+                        mast.position.set(mx, 2.45, mz);
+                        mast.rotation.z = mx < 0 ? 0.06 : -0.06;
+                        mast.castShadow = true;
+                        canopyUnit.add(mast);
+                    });
+
+                    plazaGroup.add(canopyUnit);
+                });
+            });
+
+            // 4. Conical Trimmed Shrubs in Square Stone Planters & Heritage Street Lamps across the Plaza
+            const planterCoords = [
+                [-10.5, -20], [-5.2, -20], [5.2, -20], [10.5, -20],
+                [-11.2, -27], [11.2, -27],
+                [-11.2, -35], [11.2, -35],
+                [-9.8, -42], [-4.5, -42], [4.5, -42], [9.8, -42]
+            ];
+
+            planterCoords.forEach(([px, pz], idx) => {
+                const planter = new THREE.Group();
+                planter.position.set(px, 0, pz);
+
+                const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.55, 1.15), MAT.limestoneTrim);
+                box.position.y = 0.275;
+                box.castShadow = true;
+                box.receiveShadow = true;
+                planter.add(box);
+
+                const coneTree = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.65, 14), MAT.foliageDark);
+                coneTree.position.y = 0.55 + 0.825;
+                coneTree.castShadow = true;
+                planter.add(coneTree);
+
+                plazaGroup.add(planter);
+
+                // Pair every other planter with a double-globe street lamp
+                if (idx % 2 === 0) {
+                    const lamp = createStreetLamp(true);
+                    lamp.position.set(px + (px < 0 ? -1.4 : 1.4), 0, pz);
+                    plazaGroup.add(lamp);
+                }
+            });
+
+            // 5. Underground Ramped Pedestrian/Service Entrance on South-West corner of Plaza (bottom right of Ref Photo 3)
+            const rampGroup = new THREE.Group();
+            rampGroup.position.set(-14.5, 0, -45.5);
+
+            // Perimeter parapet walls around the sunken stairwell
+            const leftParapet = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.05, 8.8), MAT.limestoneSmooth);
+            leftParapet.position.set(-2.3, 0.525, 0);
+            leftParapet.castShadow = true;
+            rampGroup.add(leftParapet);
+
+            const rightParapet = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.05, 8.8), MAT.limestoneSmooth);
+            rightParapet.position.set(2.3, 0.525, 0);
+            rightParapet.castShadow = true;
+            rampGroup.add(rightParapet);
+
+            const backParapet = new THREE.Mesh(new THREE.BoxGeometry(5.05, 1.05, 0.45), MAT.limestoneSmooth);
+            backParapet.position.set(0, 0.525, -4.2);
+            rampGroup.add(backParapet);
+
+            // Sloped dark ramp deck
+            const rampSlope = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.2, 8.2), MAT.asphaltRoad);
+            rampSlope.position.set(0, -0.45, 0);
+            rampSlope.rotation.x = 0.14;
+            rampGroup.add(rampSlope);
+
+            plazaGroup.add(rampGroup);
+
+            scene.add(plazaGroup);
+        }
+
+        /**
+         * Build 4: Surrounding Alexandrian Streets & Historic Neoclassical Context Buildings
+         */
+        function buildAlexandriaUrbanContext() {
+            const cityGroup = new THREE.Group();
+
+            // Surrounding Asphalt Streets (Al-Mathaf St in front, side avenues on East & West)
+            const frontStreet = new THREE.Mesh(new THREE.PlaneGeometry(180, 14), MAT.asphaltRoad);
+            frontStreet.rotation.x = -Math.PI / 2;
+            frontStreet.position.set(0, -0.02, 29);
+            frontStreet.receiveShadow = true;
+            cityGroup.add(frontStreet);
+
+            [-38, 38].forEach(sx => {
+                const sideStreet = new THREE.Mesh(new THREE.PlaneGeometry(12, 160), MAT.asphaltRoad);
+                sideStreet.rotation.x = -Math.PI / 2;
+                sideStreet.position.set(sx, -0.02, -10);
+                sideStreet.receiveShadow = true;
+                cityGroup.add(sideStreet);
+            });
+
+            // Helper to generate historic Alexandrian neoclassical apartment blocks framing the museum
+            function createAlexandrianBuilding(w, h, d, mat) {
+                const bldg = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+                body.position.y = h / 2;
+                body.castShadow = true;
+                body.receiveShadow = true;
+                bldg.add(body);
+
+                // Roof cornice
+                const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), MAT.limestoneTrim);
+                cornice.position.y = h;
+                bldg.add(cornice);
+
+                // Grid of shuttered windows along the facade
+                const floors = Math.floor(h / 4.2);
+                const bays = Math.floor(w / 3.8);
+                for (let f = 1; f < floors; f++) {
+                    for (let b = 0; b < bays; b++) {
+                        const wx = -w / 2 + 2.2 + b * 3.6;
+                        const wy = f * 4.1;
+                        const win = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.1, d + 0.16), MAT.bronzeMetal);
+                        win.position.set(wx, wy, 0);
+                        bldg.add(win);
+                    }
+                }
+                return bldg;
+            }
+
+            // Flanking Historic Buildings along East & West Avenues (visible in Ref Photo 3)
+            const westBlock1 = createAlexandrianBuilding(16, 19, 26, MAT.neighborOchre);
+            westBlock1.position.set(-54, 0, -24);
+            cityGroup.add(westBlock1);
+
+            const westBlock2 = createAlexandrianBuilding(16, 17, 24, MAT.neighborCream);
+            westBlock2.position.set(-54, 0, 6);
+            cityGroup.add(westBlock2);
+
+            const eastBlock1 = createAlexandrianBuilding(16, 20, 26, MAT.neighborCream);
+            eastBlock1.position.set(54, 0, -24);
+            cityGroup.add(eastBlock1);
+
+            const eastBlock2 = createAlexandrianBuilding(16, 18, 24, MAT.neighborOchre);
+            eastBlock2.position.set(54, 0, 6);
+            cityGroup.add(eastBlock2);
+
+            // Lush Mediterranean Street Trees lining the side avenues
+            for (let tz = -44; tz <= 16; tz += 6.5) {
+                [-31.5, 31.5].forEach(tx => {
+                    const tree = new THREE.Group();
+                    tree.position.set(tx, 0, tz);
+
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.25, 2.6, 8), MAT.bronzeMetal);
+                    trunk.position.y = 1.3;
+                    tree.add(trunk);
+
+                    const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), MAT.foliageBright);
+                    canopy.scale.set(1.1, 0.85, 1.1);
+                    canopy.position.y = 3.4;
+                    canopy.castShadow = true;
+                    tree.add(canopy);
+
+                    cityGroup.add(tree);
+                });
+            }
+
+            scene.add(cityGroup);
+        }
+
+        /**
+         * Build 5: Sky Dome & Dynamic Lighting Modes (Morning, Noon, Golden Hour, Evening Illumination)
+         */
+        function buildSkyAndLighting() {
+            const skyGeo = new THREE.SphereGeometry(220, 32, 24);
+            const skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: {
+                    topColor: { value: new THREE.Color(0x1e60a8) },
+                    horizonColor: { value: new THREE.Color(0x8ecae6) },
+                    bottomColor: { value: new THREE.Color(0xe5dccb) }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+                        vWorldPosition = worldPosition.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 topColor;
+                    uniform vec3 horizonColor;
+                    uniform vec3 bottomColor;
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        float h = normalize(vWorldPosition).y;
+                        vec3 col = mix(horizonColor, topColor, pow(max(h, 0.0), 0.65));
+                        col = mix(bottomColor, col, smoothstep(-0.08, 0.05, h));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            skyMesh = new THREE.Mesh(skyGeo, skyMat);
+            scene.add(skyMesh);
+
+            hemiLight = new THREE.HemisphereLight(0x93c5fd, 0xd4c3a3, 0.65);
+            scene.add(hemiLight);
+
+            sunLight = new THREE.DirectionalLight(0xfff7e8, 1.38);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 5;
+            sunLight.shadow.camera.far = 180;
+            const d = 56;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            fillLight = new THREE.DirectionalLight(0xbae6fd, 0.32);
+            fillLight.position.set(45, 25, -45);
+            scene.add(fillLight);
+
+            setLightingMode('noon');
+        }
+
+        function setLightingMode(mode) {
+            currentLightMode = mode;
+
+            // Update active button styling
+            document.querySelectorAll('.light-btn').forEach(btn => {
+                if (btn.dataset.light === mode) {
+                    btn.classList.add('bg-amber-500', 'text-slate-950', 'font-semibold', 'shadow');
+                    btn.classList.remove('text-slate-300', 'text-indigo-200');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-semibold', 'shadow');
+                    if (btn.dataset.light === 'evening') {
+                        btn.classList.add('text-indigo-200');
+                    } else {
+                        btn.classList.add('text-slate-300');
+                    }
+                }
+            });
+
+            const isEvening = mode === 'evening';
+
+            // Toggle architectural uplights, street lamp glow, and atrium glass warmth
+            architecturalLights.forEach(light => {
+                light.intensity = isEvening ? 1.85 : 0.0;
+            });
+            lampBulbs.forEach(mat => {
+                mat.emissiveIntensity = isEvening ? 1.45 : 0.15;
+            });
+            glassMaterials.forEach(mat => {
+                mat.emissive.setHex(isEvening ? 0xffb347 : 0x000000);
+                mat.emissiveIntensity = isEvening ? 0.55 : 0.0;
+            });
+
+            if (mode === 'morning') {
+                sunLight.position.set(55, 34, 42);
+                sunLight.color.setHex(0xffe4c4);
+                sunLight.intensity = 1.25;
+                hemiLight.intensity = 0.65;
+                skyMesh.material.uniforms.topColor.value.setHex(0x2563eb);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0xfde68a);
+                scene.fog.color.setHex(0xf3e5c8);
+            } else if (mode === 'noon') {
+                sunLight.position.set(-34, 58, 42);
+                sunLight.color.setHex(0xfff9ed);
+                sunLight.intensity = 1.42;
+                hemiLight.intensity = 0.68;
+                skyMesh.material.uniforms.topColor.value.setHex(0x1e60a8);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0x8ecae6);
+                scene.fog.color.setHex(0xc8e3f5);
+            } else if (mode === 'golden') {
+                sunLight.position.set(-62, 22, 32);
+                sunLight.color.setHex(0xff9e5e);
+                sunLight.intensity = 1.38;
+                hemiLight.intensity = 0.55;
+                skyMesh.material.uniforms.topColor.value.setHex(0x1e3a8a);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0xfb923c);
+                scene.fog.color.setHex(0xf4c29f);
+            } else if (mode === 'evening') {
+                sunLight.position.set(-40, 28, -35);
+                sunLight.color.setHex(0x6366f1);
+                sunLight.intensity = 0.32;
+                hemiLight.intensity = 0.35;
+                skyMesh.material.uniforms.topColor.value.setHex(0x090d1a);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0x1e293b);
+                scene.fog.color.setHex(0x141c2e);
+            }
+        }
+
+        /**
+         * Interactive 3D Projected Hotspots
+         */
+        function initHotspots() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements = [];
+
+            HOTSPOTS_DATA.forEach(item => {
+                const el = document.createElement('button');
+                el.className = 'hotspot-pin group flex items-center gap-2 focus:outline-none';
+                el.setAttribute('aria-label', `Inspect ${item.title}`);
+                el.innerHTML = `
+                    <span class="relative flex h-7 w-7 items-center justify-center">
+                        <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-5 w-5 bg-amber-500 border-2 border-white shadow-lg items-center justify-center text-[10px] font-bold text-slate-950">i</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur-md border border-white/20 text-white text-xs font-semibold shadow-lg whitespace-nowrap group-hover:bg-amber-500 group-hover:text-slate-950 transition">
+                        ${item.title}
+                    </span>
+                `;
+
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openHotspotInfo(item);
+                    if (item.cameraPreset) {
+                        flyToPreset(item.cameraPreset);
+                    }
+                });
+
+                layer.appendChild(el);
+                hotspotElements.push({ data: item, element: el });
+            });
+        }
+
+        function updateHotspotsProjection() {
+            if (!hotspotsVisible) {
+                hotspotElements.forEach(h => h.element.style.display = 'none');
+                return;
+            }
+
+            const widthHalf = window.innerWidth / 2;
+            const heightHalf = window.innerHeight / 2;
+
+            hotspotElements.forEach(({ data, element }) => {
+                element.style.display = 'flex';
+                const projected = data.position.clone().project(camera);
+
+                if (projected.z > 1) {
+                    element.classList.add('hidden-behind');
+                } else {
+                    element.classList.remove('hidden-behind');
+                    const x = (projected.x * widthHalf) + widthHalf;
+                    const y = -(projected.y * heightHalf) + heightHalf;
+                    element.style.left = `${x}px`;
+                    element.style.top = `${y}px`;
+                }
+            });
+        }
+
+        function openHotspotInfo(item) {
+            const modal = document.getElementById('info-modal');
+            document.getElementById('info-badge').textContent = item.badge;
+            document.getElementById('info-title').textContent = item.title;
+            document.getElementById('info-arabic').textContent = item.arabic;
+            document.getElementById('info-desc').textContent = item.description;
+
+            const specsGrid = document.getElementById('info-specs');
+            specsGrid.innerHTML = item.specs.map(s => `
+                <div class="bg-white/5 rounded-lg px-2.5 py-1.5">
+                    <span class="text-slate-400 block text-[10px]">${s.label}</span>
+                    <span class="text-slate-100 font-semibold">${s.value}</span>
+                </div>
+            `).join('');
+
+            modal.classList.remove('translate-y-4', 'opacity-0', 'pointer-events-none');
+            modal.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+
+        function closeHotspotInfo() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
+            modal.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+
+        function flyToPreset(presetKey) {
+            const preset = CAMERA_PRESETS[presetKey];
+            if (!preset) return;
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.dataset.preset === presetKey) {
+                    btn.classList.add('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.remove('text-slate-200', 'hover:bg-white/10');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.add('text-slate-200', 'hover:bg-white/10');
+                }
+            });
+
+            cameraTransition.startPos.copy(camera.position);
+            cameraTransition.endPos.copy(preset.pos);
+            cameraTransition.startTarget.copy(controls.target);
+            cameraTransition.endTarget.copy(preset.target);
+            cameraTransition.progress = 0;
+            cameraTransition.active = true;
+        }
+
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0xc8e3f5, 0.0032);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 450);
+            camera.position.copy(CAMERA_PRESETS.portico.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.copy(CAMERA_PRESETS.portico.target);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.488;
+            controls.minDistance = 5;
+            controls.maxDistance = 120;
+
+            controls.addEventListener('start', () => {
+                cameraTransition.active = false;
+            });
+
+            initMaterials();
+            buildSkyAndLighting();
+            buildMuseumBuilding();
+            buildEntranceSignAndForecourt();
+            buildRearPublicPlaza();
+            buildAlexandriaUrbanContext();
+            initHotspots();
+
+            // Bind UI listeners
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => flyToPreset(btn.dataset.preset));
+            });
+            document.querySelectorAll('.light-btn').forEach(btn => {
+                btn.addEventListener('click', () => setLightingMode(btn.dataset.light));
+            });
+
+            const toggleHotspotsBtn = document.getElementById('toggle-hotspots-btn');
+            const hotspotBtnText = document.getElementById('hotspot-btn-text');
+            toggleHotspotsBtn.addEventListener('click', () => {
+                hotspotsVisible = !hotspotsVisible;
+                hotspotBtnText.textContent = hotspotsVisible ? 'Labels: ON' : 'Labels: OFF';
+                if (!hotspotsVisible) closeHotspotInfo();
+            });
+
+            document.getElementById('close-info-btn').addEventListener('click', closeHotspotInfo);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+
+            if (cameraTransition.active) {
+                cameraTransition.progress += delta / cameraTransition.duration;
+                if (cameraTransition.progress >= 1) {
+                    cameraTransition.progress = 1;
+                    cameraTransition.active = false;
+                }
+                const t = cameraTransition.progress;
+                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+            }
+
+            controls.update();
+            updateHotspotsProjection();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            init();
+            animate();
+        };
+    </script>
+</body>
+</html>

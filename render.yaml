@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: serapis
+    runtime: python
+    plan: free
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: SERAPIS_MIN_CONFIDENCE
+        value: "0.42"
+      - key: SERAPIS_LOG_LEVEL
+        value: INFO

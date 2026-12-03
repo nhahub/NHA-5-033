@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050e15">
+  <meta name="description" content="Serapis — the Alexandria Time Machine. Explore five eras of Alexandria on a real map, open 20 interactive 3D reconstructions, and identify landmarks with Gemini.">
+  <meta property="og:title" content="Serapis — The Alexandria Time Machine">
+  <meta property="og:description" content="Five eras. One city. A living map of memory, built with real coordinates, open data and AI.">
+  <meta property="og:type" content="website">
+  <title>Serapis — The Alexandria Time Machine</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="favicon.ico" sizes="any">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/serapis.css">
+</head>
+<body>
+  <div id="map" aria-label="Map of Alexandria"></div>
+  <div id="world" aria-label="3D map of Alexandria"></div>
+  <div id="labels" class="labels" aria-hidden="true"></div>
+  <div class="map-veil" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button type="button" class="brand" id="brandHome" aria-label="Serapis home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-opacity=".35"/>
+          <path d="M32 8v5M32 51v5M8 32h5M51 32h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M43 22.5c-2.2-2.8-5.8-4.4-10-4.4-6.2 0-10.4 3.1-10.4 7.9 0 5.6 4.9 6.7 10.2 7.7 5.6 1.1 9.5 3.1 9.5 8 0 5.1-4.5 8.2-10.7 8.2-4.6 0-8.7-1.8-11.2-5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M32 9.5 35.5 15h-7L32 9.5Z" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-title" data-i18n="brand">Serapis</span>
+        <span class="brand-sub" data-i18n="brandSub">Guardian of Alexandria</span>
+      </span>
+    </button>
+
+    <div class="top-actions">
+      <button type="button" class="ghost-btn ai-btn" id="aiBtn" aria-haspopup="dialog" aria-controls="aiModal">
+        <span class="spark" aria-hidden="true">✦</span>
+        <span class="long-label" data-i18n="aiIdentify">AI identify</span>
+        <span class="short-label">AI</span>
+      </button>
+      <button type="button" class="ghost-btn compare-btn" id="compareBtn" aria-haspopup="dialog" aria-controls="compareModal">
+        <span data-i18n="compare">Compare</span>
+      </button>
+      <div class="langs" id="langs" aria-label="Language"></div>
+    </div>
+  </header>
+
+  <aside class="era-panel panel" aria-label="Historical era">
+    <div class="era-kicker">
+      <span class="era-kicker-left"><span class="pulse-dot" aria-hidden="true"></span><span data-i18n="eraKicker">Historical era</span></span>
+      <span class="era-sample" data-i18n="sampleBadge">Heritage map</span>
+    </div>
+    <h2 class="era-name" id="eraName"></h2>
+    <div class="year-row">
+      <span class="year-value" id="yearValue"></span>
+      <span class="year-suffix" id="yearSuffix"></span>
+    </div>
+    <p class="era-desc" id="eraDesc"></p>
+    <div class="slider-wrap">
+      <input class="year-slider" id="yearSlider" type="range" min="-305" max="2026" step="1" value="-250" aria-label="Year">
+      <div class="slider-ends" aria-hidden="true"><span id="sliderStart">305 BCE</span><span id="sliderEnd">2026 CE</span></div>
+    </div>
+    <div class="era-chips" id="eraChips"></div>
+    <div class="life-card">
+      <span class="life-label" data-i18n="dailyLife">Daily life</span>
+      <p id="eraLife"></p>
+    </div>
+    <div class="era-meta" id="eraMeta"></div>
+  </aside>
+
+  <aside class="rail panel" aria-label="Landmarks">
+    <div class="rail-head">
+      <div>
+        <h2 data-i18n="railTitle">Landmarks of this era</h2>
+        <span class="rail-sub" data-i18n="railHint">Click a card to open its story.</span>
+      </div>
+      <span class="rail-count" id="railCount">0</span>
+    </div>
+    <div class="rail-list" id="railList"></div>
+  </aside>
+
+  <div class="map-tools">
+    <div class="map-tool-row">
+      <button type="button" class="map-tool" id="resetMap"><span aria-hidden="true">⌂</span><span data-i18n="resetView">Reset view</span></button>
+    </div>
+    <div class="map-tool-row" id="viewSwitch">
+      <button type="button" class="map-tool active" data-view="3d"><span data-i18n="view3d">3D map</span></button>
+      <button type="button" class="map-tool" data-view="map"><span data-i18n="viewMap">Real map</span></button>
+    </div>
+    <div class="map-tool-row" id="basemapSwitch">
+      <button type="button" class="map-tool active" data-basemap="dark"><span class="dot" aria-hidden="true"></span><span data-i18n="map">Map</span></button>
+      <button type="button" class="map-tool" data-basemap="streets"><span data-i18n="streets">Streets</span></button>
+      <button type="button" class="map-tool" data-basemap="satellite"><span data-i18n="satellite">Satellite</span></button>
+    </div>
+    <div class="map-legend" aria-hidden="true">
+      <span><i class="legend-dot extant"></i><span data-i18n="legendExtant">Standing</span></span>
+      <span><i class="legend-dot lost"></i><span data-i18n="legendLost">Lost</span></span>
+      <span><i class="legend-dot submerged"></i><span data-i18n="legendSubmerged">Submerged</span></span>
+    </div>
+  </div>
+
+  <div class="map-hint" data-i18n="mapHint">Click a marker to explore. Drag the slider to travel through time.</div>
+
+  <div class="detail" id="detail" aria-hidden="true" role="dialog" aria-modal="false" aria-label="Landmark details"></div>
+
+  <div class="modal" id="compareModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+    <div class="modal-card compare-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="compareTitle" data-i18n="compareTitle">Compare places and eras</h2>
+          <p data-i18n="compareSub">Choose two landmarks to see how the city changed.</p>
+        </div>
+        <button type="button" class="icon-btn" id="compareClose" aria-label="Close">×</button>
+      </div>
+      <div class="pair-chips" id="pairChips"></div>
+      <div class="slots">
+        <div class="slot">
+          <div class="slot-head"><span class="slot-label" data-i18n="slotA">First landmark</span><span class="slot-era" id="compareEraA"></span></div>
+          <select id="compareA" aria-label="First landmark"></select>
+          <div class="slot-viewer" id="compareViewerA"></div>
+          <div class="slot-facts" id="compareFactsA"></div>
+        </div>
+        <div class="slot">
+          <div class="slot-head"><span class="slot-label" data-i18n="slotB">Second landmark</span><span class="slot-era" id="compareEraB"></span></div>
+          <select id="compareB" aria-label="Second landmark"></select>
+          <div class="slot-viewer" id="compareViewerB"></div>
+          <div class="slot-facts" id="compareFactsB"></div>
+        </div>
+      </div>
+      <div class="compare-actions">
+        <button type="button" class="ghost-btn" id="compareSwap">⇄ <span data-i18n="compare">Compare</span></button>
+        <button type="button" class="primary-btn" id="compareDone" data-i18n="close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="aiModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+    <div class="modal-card ai-card">
+      <div class="modal-head">
+        <div>
+          <span class="ai-powered"><span aria-hidden="true">✦</span> <span data-i18n="aiPowered">Powered by Gemini</span></span>
+          <h2 id="aiTitle" data-i18n="aiTitle">Identify a landmark</h2>
+          <p data-i18n="aiSub">Upload a photo from Alexandria. Gemini compares it with the city's landmarks and returns the story.</p>
+        </div>
+        <button type="button" class="icon-btn" id="aiClose" aria-label="Close">×</button>
+      </div>
+      <div class="ai-grid">
+        <div class="ai-drop" id="aiDrop" tabindex="0" role="button" aria-label="Upload a photo">
+          <div class="ai-drop-icon" aria-hidden="true">✦</div>
+          <strong data-i18n="aiDrop">Drop a photo here</strong>
+          <small data-i18n="aiSub">Upload a photo from Alexandria. Gemini compares it with the city's landmarks and returns the story.</small>
+          <img class="ai-preview" id="aiPreview" alt="">
+          <div class="ai-browse-row">
+            <button type="button" class="ai-browse" id="aiBrowse" data-i18n="aiBrowse">Choose a photo</button>
+            <button type="button" class="ai-sample" id="aiSample" data-i18n="aiSample">Try the sample photo</button>
+          </div>
+          <input id="aiFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">
+        </div>
+        <div class="ai-side">
+          <div class="ai-status" id="aiStatus" aria-live="polite"></div>
+          <button type="button" class="primary-btn" id="aiRun" disabled><span data-i18n="aiIdentify">AI identify</span></button>
+          <div class="ai-note" id="aiNote"></div>
+          <div class="ai-privacy" data-i18n="aiPrivacy">Photos are sent to Google Gemini only to identify the landmark. Serapis does not store them.</div>
+        </div>
+      </div>
+      <div class="ai-result" id="aiResult"></div>
+    </div>
+  </div>
+
+  <div class="intro" id="intro">
+    <div class="intro-glow" aria-hidden="true"></div>
+    <div class="intro-inner">
+      <div class="intro-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="26" stroke="currentColor" stroke-opacity=".35"/>
+          <path d="M32 8v5M32 51v5M8 32h5M51 32h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M43 22.5c-2.2-2.8-5.8-4.4-10-4.4-6.2 0-10.4 3.1-10.4 7.9 0 5.6 4.9 6.7 10.2 7.7 5.6 1.1 9.5 3.1 9.5 8 0 5.1-4.5 8.2-10.7 8.2-4.6 0-8.7-1.8-11.2-5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M32 9.5 35.5 15h-7L32 9.5Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="intro-badge" data-i18n="introEyebrow">The Alexandria Time Machine</span>
+      <h1 class="intro-title">Serapis</h1>
+      <p class="intro-sub" data-i18n="introSub">Five eras. One city. A living map of memory.</p>
+      <div class="intro-rule" aria-hidden="true"></div>
+      <div class="intro-features">
+        <span class="intro-feature" data-i18n="statEras">5 eras</span>
+        <span class="intro-feature" data-i18n="statLandmarks">20 landmarks</span>
+        <span class="intro-feature" data-i18n="statModels">20 3D models</span>
+      </div>
+      <div class="intro-langs" id="introLangs" aria-label="Language"></div>
+      <button type="button" class="primary-btn large intro-enter" id="introEnter" data-i18n="enter">Enter Alexandria</button>
+      <p class="intro-note" data-i18n="introNote">An interactive heritage experience built on real coordinates, open data and AI.</p>
+    </div>
+  </div>
+
+  <div class="loader" id="loader" aria-live="polite">
+    <div class="loader-ring" aria-hidden="true"></div>
+    <div data-i18n="loading">Preparing the city…</div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:100;background:#050e15;color:#f3ecdf;display:grid;place-items:center;padding:30px;text-align:center">
+      Serapis needs JavaScript enabled to display the map and the 3D reconstructions.
+    </div>
+  </noscript>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

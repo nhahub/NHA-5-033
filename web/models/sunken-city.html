@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sunken City of Alexandria – 3D</title>
+<style>
+:root{--ink:#e8fbff;--panel:rgba(3,30,40,.8);--line:rgba(160,230,240,.28);--gold:#ffd27a;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#e8fbff;--panel:rgba(3,30,40,.8)}}
+:root[data-theme="dark"]{--ink:#e8fbff;--panel:rgba(3,30,40,.8)}
+html,body{margin:0;height:100%;overflow:hidden;background:#06343f;color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+canvas{display:block;touch-action:none}
+#title{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,70vw);pointer-events:none;text-shadow:0 1px 8px #012}
+#title h1{margin:0;font-size:clamp(20px,4.5vw,32px);font-weight:600;letter-spacing:.01em}
+#title p{margin:4px 0 0;font-size:14px;opacity:.85;line-height:1.4}
+#info{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));width:min(320px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;backdrop-filter:blur(6px);display:none;font-size:14px;line-height:1.5}
+#info h2{margin:0 0 6px;font-size:18px;color:var(--gold)}
+#info p{margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--gold);color:var(--gold)}
+.chip:focus-visible,.pin:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pin{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid var(--gold);background:rgba(255,210,122,.25);cursor:pointer;padding:0}
+#note{position:fixed;left:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px));font-size:12px;opacity:.7;max-width:min(360px,80vw);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="title"><h1>The Sunken City of Alexandria</h1><p>Drag to look around, scroll to zoom. Tap a site to fly there.</p></div>
+<div id="info"><h2 id="it"></h2><p id="ix"></p></div>
+<div id="note">Artistic reconstruction inspired by underwater finds, not a survey-accurate model.</div>
+<div id="bar"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x0a5566);S.fog=new THREE.FogExp2(0x0a5566,.024);
+const C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,300);C.position.set(20,10,30);
+const O=new THREE.OrbitControls(C,R.domElement);
+O.enableDamping=true;O.maxPolarAngle=Math.PI*.49;O.minDistance=3;O.maxDistance=70;O.target.set(0,2,0);O.autoRotate=true;O.autoRotateSpeed=.35;
+
+S.add(new THREE.HemisphereLight(0x9fe8ff,0x1b3b40,.95));
+const sun=new THREE.DirectionalLight(0xd8f8ff,.85);sun.position.set(10,40,15);S.add(sun);
+
+const M=(c,r=.95)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+const stone=M(0x8d9b8c),moss=M(0x5f8a72),granite=M(0x3f464d),dark=M(0x1d3a3a),
+gold=new THREE.MeshStandardMaterial({color:0xd0a64a,roughness:.45,metalness:.5,flatShading:true}),
+green=new THREE.MeshStandardMaterial({color:0x3f8f72,roughness:.7,metalness:.2,flatShading:true});
+const G=THREE.Group;
+function mk(geo,mat,p=[0,0,0],par,rot){const o=new THREE.Mesh(geo,mat);o.position.set(...p);if(rot)o.rotation.set(...rot);if(par)par.add(o);return o}
+const B=(x,y,z)=>new THREE.BoxGeometry(x,y,z),Cy=(a,b,h,s=12)=>new THREE.CylinderGeometry(a,b,h,s),Sp=(r,s=14)=>new THREE.SphereGeometry(r,s,s);
+
+// seabed
+const hAt=(x,z)=>{const a=Math.min(1,Math.hypot(x,z)/26);return a*(Math.sin(x*.14)*.9+Math.cos(z*.11)*.8)+Math.sin((x+z)*.5)*.08};
+const sg=new THREE.PlaneGeometry(260,260,130,130);sg.rotateX(-Math.PI/2);
+const sp=sg.attributes.position;for(let i=0;i<sp.count;i++)sp.setY(i,hAt(sp.getX(i),sp.getZ(i)));
+sg.computeVertexNormals();
+S.add(new THREE.Mesh(sg,new THREE.MeshStandardMaterial({color:0x9aa88a,roughness:1})));
+function put(o,x,z,ry=0){o.position.set(x,hAt(x,z),z);o.rotation.y=ry;S.add(o);return o}
+
+// column helper
+function column(h,tilt=0){const g=new G;mk(Cy(.75,.8,.35),stone,[0,.17,0],g);mk(Cy(.5,.6,h,12),moss,[0,h/2+.3,0],g);mk(Cy(.8,.55,.35),stone,[0,h+.45,0],g);g.rotation.z=tilt;return g}
+
+// 1 stairway with bull guardians
+function bull(disc){const g=new G;mk(B(1.6,1,.9),stone,[0,0,0],g);mk(B(.7,.7,.7),stone,[0,.2,.9],g);
+ mk(Cy(.07,.1,.7,6),stone,[-.4,.7,.9],g,[0,0,.9]);mk(Cy(.07,.1,.7,6),stone,[.4,.7,.9],g,[0,0,-.9]);
+ if(disc){mk(Cy(.9,.9,.12,24),gold,[0,1.55,.9],g,[Math.PI/2,0,0])}
+ g.rotation.y=0;return g}
+const stairs=new G;
+for(let i=0;i<9;i++)mk(B(6.6,.45,1.1),i%2?stone:moss,[0,.22+i*.45,-i],stairs);
+for(const s of[-1,1]){mk(B(2,2,2),stone,[s*4.2,1,-.5],stairs);const b=bull(s>0);b.position.set(s*4.2,2.5,-1);b.rotation.y=Math.PI;stairs.add(b)}
+mk(B(2.2,.6,1.8),moss,[-1.5,.3,4],stairs,[.1,.4,.15]);
+mk(B(7,3,1),stone,[0,2,-9.5],stairs);
+put(stairs,-14,-8,.5);
+
+// 2 lion & colonnade
+const lion=new G;
+mk(B(5,1,2.6),stone,[0,.5,0],lion);
+mk(Sp(1,16),stone,[1.8,1.5,0],lion);
+const body=mk(Sp(1),stone,[-.2,2.3,0],lion);body.scale.set(1.8,.95,.8);
+mk(Sp(.55),stone,[1.45,3,0],lion);
+mk(new THREE.IcosahedronGeometry(.95,0),moss,[1.15,2.95,0],lion);
+mk(B(.5,.35,.5),stone,[1.95,2.85,0],lion);
+for(const[x,z]of[[-1.2,.5],[-1.2,-.5],[.7,.5],[.7,-.5]])mk(Cy(.2,.22,1.4,8),stone,[x,1.45,z],lion);
+mk(Cy(.2,.22,1.3,8),stone,[1.5,1.9,-.5],lion,[0,0,-1.1]);
+mk(new THREE.TorusGeometry(.5,.07,6,12,Math.PI*1.2),stone,[-2,2.3,0],lion);
+put(lion,12,-8,-.5);
+[[7,-2.5,0],[7,-12,.3],[17,-13,.1],[17,-3,1.2],[22,-8,0]].forEach(([x,z,t],i)=>put(column(i==3?1.5:5.5-i*.6,t),x,z));
+
+// 3 colossal heads
+function head(mat,s,crown){const g=new G;const h=mk(Sp(1,18),mat,[0,0,0],g);h.scale.set(.85,1.1,.95);
+ mk(B(.22,.55,.4),mat,[0,-.1,.95],g,[-.2,0,0]);
+ for(const x of[-.35,.35])mk(B(.3,.06,.1),dark,[x,.2,.88],g);
+ mk(B(.5,.1,.1),dark,[0,-.45,.88],g);
+ if(crown)mk(Sp(.95,14),mat,[0,.5,-.1],g).scale.set(1,.7,1);
+ g.scale.setScalar(s);return g}
+const h1=head(stone,2.2);h1.rotation.set(-1.2,.6,0);put(h1,-3,11);h1.position.y+=.7;
+const h2=head(granite,1.5,true);h2.rotation.set(-.2,-.5,0);put(h2,8,8);h2.position.y+=.3;
+
+// 4 seated pharaoh with vessel
+const ph=new G;
+mk(B(2,.5,2.4),stone,[0,.25,0],ph);mk(B(1.3,1.6,.8),green,[0,1.3,0],ph);
+mk(Sp(.45),green,[0,2.4,.05],ph);
+for(const x of[-.5,.5])mk(B(.25,1,.5),gold,[x,2.1,0],ph);
+mk(Cy(.5,.85,.5,4),gold,[0,2.9,-.05],ph,[0,Math.PI/4,0]);
+mk(B(.3,.3,1.3),green,[-.8,1.3,.7],ph);
+mk(Cy(.95,.7,1.7,20),green,[.2,1.6,1.5],ph);
+mk(new THREE.TorusGeometry(.95,.07,6,24),gold,[.2,2.45,1.5],ph,[Math.PI/2,0,0]);
+put(ph,-6,-1,.9);
+
+// 5 sphinx
+const sx=new G;
+mk(B(1.8,1.2,3.8),stone,[0,.9,-.4],sx);mk(Sp(.6),stone,[0,2,1.3],sx);
+for(const x of[-.55,.55])mk(B(.25,1,.5),moss,[x,1.8,1.1],sx);
+for(const x of[-.5,.5])mk(B(.5,.4,1.6),stone,[x,.55,1.8],sx);
+put(sx,20,8,-2.2);
+
+// 6 Pharos remnants
+const ph2=new G;
+mk(B(9,3,9),granite,[0,1.5,0],ph2);mk(B(6.5,5,6.5),stone,[.5,5.5,.3],ph2,[.05,.1,.08]);
+mk(B(3.5,1,3.5),granite,[5,.5,6],ph2,[.2,.7,.1]);
+mk(B(1.4,1.4,9),granite,[-8,.7,5],ph2,[0,.4,0]);mk(new THREE.ConeGeometry(1,1.6,4),gold,[-5.2,.8,10],ph2,[Math.PI/2,.7,.4]);
+put(ph2,-2,-26);
+
+// scattered foundation blocks
+for(let i=0;i<70;i++){const a=Math.random()*6.28,r=9+Math.random()*34,w=.8+Math.random()*2;
+ const b=mk(B(w,.5+Math.random(),w*(.6+Math.random())),Math.random()<.4?moss:stone);
+ put(b,Math.cos(a)*r,Math.sin(a)*r,Math.random()*3);b.position.y+=.2}
+
+// divers
+const divers=[];
+for(let i=0;i<2;i++){const g=new G;mk(Cy(.22,.18,1,8),M(0x222c33),[0,0,0],g,[0,0,Math.PI/2]);
+ mk(Sp(.22),M(0xd33),[.62,.05,0],g);mk(Sp(.15),new THREE.MeshStandardMaterial({color:0xffd24a,emissive:0xffa000,emissiveIntensity:.8}),[.75,.04,0],g);
+ mk(Cy(.1,.1,.7,8),M(0x888888),[-.1,.25,0],g,[0,0,Math.PI/2]);
+ const l=new THREE.PointLight(0xfff0c0,1.4,14);l.position.set(.9,0,0);g.add(l);S.add(g);divers.push(g)}
+
+// fish
+const FN=140,fish=new THREE.InstancedMesh(Sp(.3,6).scale(.4,.5,1.4)||Sp(.3,6),new THREE.MeshStandardMaterial({roughness:.5}),FN);
+const fd=[],dm=new THREE.Object3D(),cols=[0xdfe8ea,0xe8c860,0x9fb8c0,0xf0f0e0];
+const centers=[[-5,3,2],[12,5,-3],[2,6,-14],[-16,4,8]];
+for(let i=0;i<FN;i++){const c=centers[i%4];fd.push({c,r:2+Math.random()*4,s:.25+Math.random()*.3,p:Math.random()*6.28,y:Math.random()*2});
+ fish.setColorAt(i,new THREE.Color(cols[i%4]))}
+S.add(fish);
+
+// bubbles
+const BN=300,bp=new Float32Array(BN*3);for(let i=0;i<BN;i++){bp[i*3]=(Math.random()-.5)*70;bp[i*3+1]=Math.random()*25;bp[i*3+2]=(Math.random()-.5)*70}
+const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(bp,3));
+S.add(new THREE.Points(bg,new THREE.PointsMaterial({color:0xdffaff,size:.16,transparent:true,opacity:.6})));
+
+// light rays
+const rays=[];for(let i=0;i<7;i++){const r=mk(Cy(.2,3,40,10,1,true),new THREE.MeshBasicMaterial({color:0xbff6ff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}),[(i-3)*9,18,(Math.random()-.5)*30]);rays.push(r);S.add(r)}
+
+// hotspots
+const SP=[
+ ['Stairway and bull guardians','Imagined temple stairway flanked by two bull statues, one carrying a sun disc. Alexandria’s Ptolemaic temples mixed Egyptian and Greek styles.',[-14,3,-8]],
+ ['Lion and colonnade','A stone lion rests a paw on a sphere among broken columns. Columns like these once lined the Greek and Roman streets of the old city.',[12,3,-8]],
+ ['Colossal heads','Giant stone heads lie half-buried in the sand. Real colossal statues of kings and gods have been raised from Alexandria’s harbour and nearby Abu Qir Bay.',[-3,1.5,11]],
+ ['Pharaoh with vessel','A seated royal figure holds an offering vessel. Egyptian-style statues were common in Ptolemaic Alexandria.',[-6,2.5,-1]],
+ ['Sphinx','A sphinx guarding a lost processional way. Several sphinxes have been found around the Eastern Harbour.',[20,2,8]],
+ ['Pharos remnants','Toppled blocks and a fallen obelisk stand for the Pharos lighthouse, built around 280 BC and brought down by earthquakes over the centuries.',[-2,4,-26]]
+];
+const bar=document.getElementById('bar'),info=document.getElementById('info'),pins=[];let fly=null;
+SP.forEach((s,i)=>{
+ const b=document.createElement('button');b.className='chip';b.textContent=s[0];b.onclick=()=>go(i);bar.appendChild(b);
+ const p=document.createElement('button');p.className='pin';p.title=s[0];p.setAttribute('aria-label',s[0]);p.onclick=()=>go(i);document.body.appendChild(p);
+ pins.push({p,b,v:new THREE.Vector3(...s[2])});
+});
+function go(i){
+ const s=SP[i],t=new THREE.Vector3(...s[2]);
+ const d=C.position.clone().sub(t);d.y=0;d.normalize().multiplyScalar(11);
+ fly={t0:performance.now(),a:C.position.clone(),b:t.clone().add(d).add(new THREE.Vector3(0,3.5,0)),ta:O.target.clone(),tb:t};
+ O.autoRotate=false;
+ document.getElementById('it').textContent=s[0];document.getElementById('ix').textContent=s[1];info.style.display='block';
+ pins.forEach((q,j)=>q.b.classList.toggle('on',j==i));
+}
+R.domElement.addEventListener('pointerdown',()=>{O.autoRotate=false;fly=null});
+
+// loop
+const clock=new THREE.Clock(),v=new THREE.Vector3();
+function loop(){
+ const t=clock.getElapsedTime();
+ if(fly){let k=Math.min(1,(performance.now()-fly.t0)/1400);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  C.position.lerpVectors(fly.a,fly.b,k);O.target.lerpVectors(fly.ta,fly.tb,k);if(k>=1)fly=null}
+ O.update();
+ sun.intensity=.8+Math.sin(t*1.3)*.12;
+ rays.forEach((r,i)=>{r.rotation.z=Math.sin(t*.3+i)*.08;r.material.opacity=.04+Math.sin(t*.7+i*2)*.02});
+ const a=bg.attributes.position;for(let i=0;i<BN;i++){let y=a.getY(i)+.02+(i%5)*.004;if(y>26)y=0;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(t+i)*.004)}a.needsUpdate=true;
+ for(let i=0;i<FN;i++){const f=fd[i],g=t*f.s+f.p,p=(q)=>[f.c[0]+Math.cos(q)*f.r,f.c[1]+f.y+Math.sin(t+f.p)*.5,f.c[2]+Math.sin(q)*f.r];
+  const A=p(g),N=p(g+.05);dm.position.set(...A);dm.lookAt(...N);dm.updateMatrix();fish.setMatrixAt(i,dm.matrix)}
+ fish.instanceMatrix.needsUpdate=true;
+ divers.forEach((d,i)=>{const q=t*.12+i*3.1,r=15+i*5;d.position.set(Math.cos(q)*r,4+Math.sin(t*.5+i)*.6,Math.sin(q)*r);d.rotation.y=-q-Math.PI}); 
+ pins.forEach(q=>{v.copy(q.v).project(C);const ok=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;q.p.style.display=ok?'block':'none';
+  q.p.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px)`});
+ R.render(S,C);requestAnimationFrame(loop)}
+loop();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>

@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pompey's Pillar & Serapeum — 3D Archaeological Visualization</title>
+    <!-- Tailwind CSS for crisp responsive HUD -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Cinzel for classical headers -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js Core & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #1e293b;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .font-classical {
+            font-family: 'Cinzel', serif;
+        }
+        /* Custom glassmorphism panels */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #f59e0b 0%, #38bdf8 50%, #fb7185 100%);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #ffffff;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            border: 2px solid #0f172a;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+        /* 3D Projected Hotspots */
+        .hotspot-pin {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            z-index: 15;
+            pointer-events: auto;
+            transition: opacity 0.25s ease, transform 0.2s ease;
+        }
+        .hotspot-pin.hidden-behind {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .pulse-ring {
+            animation: pulseRing 2.2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            70% { transform: scale(1.65); opacity: 0; }
+            100% { transform: scale(1.65); opacity: 0; }
+        }
+        /* Hide scrollbars in preset bar on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Projected 3D Hotspots Layer -->
+    <div id="hotspots-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Top Header & Controls Overlay -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex flex-col md:flex-row md:items-start justify-between gap-3 pointer-events-none">
+        
+        <!-- Site Title Card -->
+        <div class="glass-panel rounded-2xl px-4 py-3 pointer-events-auto max-w-md">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <span class="text-[11px] uppercase tracking-widest text-amber-300 font-semibold block">Alexandria, Egypt • Karmouz</span>
+                    <h1 class="font-classical text-base sm:text-xl font-bold text-white leading-tight mt-0.5">
+                        Pompey's Pillar & Serapeum
+                    </h1>
+                </div>
+                <div class="text-right">
+                    <span class="text-sm sm:text-base font-bold text-amber-200 block" dir="rtl">عمود السواري</span>
+                    <span class="text-[11px] text-slate-300 block" dir="rtl">والسرابيوم</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time of Day & Hotspot Controls -->
+        <div class="glass-panel rounded-2xl px-4 py-2.5 pointer-events-auto flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+            <!-- Sun Time Slider -->
+            <div class="flex flex-col min-w-[155px] sm:min-w-[190px]">
+                <div class="flex justify-between items-center text-[11px] text-slate-300 mb-1">
+                    <span class="font-medium flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"/></svg>
+                        Sunlight
+                    </span>
+                    <span id="time-label" class="font-semibold text-amber-200">Noon (12:30)</span>
+                </div>
+                <input id="sun-slider" type="range" min="0" max="100" value="48" aria-label="Time of day sunlight slider">
+                <div class="flex justify-between text-[9px] text-slate-400 mt-0.5">
+                    <span>Morning</span>
+                    <span>Noon</span>
+                    <span>Golden Hour</span>
+                </div>
+            </div>
+
+            <div class="h-8 w-[1px] bg-white/15 hidden sm:block"></div>
+
+            <!-- Toggle Hotspots Button -->
+            <button id="toggle-hotspots-btn" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="hotspot-btn-text">Labels: ON</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Historical Info Card (Appears when clicking a hotspot) -->
+    <div id="info-modal" class="fixed right-3 left-3 sm:left-auto sm:right-4 bottom-20 sm:bottom-24 z-30 sm:w-96 glass-panel rounded-2xl p-4 sm:p-5 transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none">
+        <div class="flex items-start justify-between gap-2 mb-2">
+            <div>
+                <span id="info-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">Monument</span>
+                <h2 id="info-title" class="font-classical text-lg font-bold text-white mt-1.5">Pompey's Pillar</h2>
+                <p id="info-arabic" class="text-xs text-amber-200/90 font-medium" dir="rtl">عمود السواري</p>
+            </div>
+            <button id="close-info-btn" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition" aria-label="Close information card">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3"></p>
+        <div id="info-specs" class="grid grid-cols-2 gap-2 pt-2.5 border-t border-white/10 text-[11px]"></div>
+    </div>
+
+    <!-- Bottom Camera Preset Navigation Bar -->
+    <nav class="fixed bottom-3 left-0 right-0 z-20 px-3 flex justify-center pointer-events-none">
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+            <button data-preset="overview" class="preset-btn active px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-amber-500 text-slate-950 shadow-md">
+                Overview
+            </button>
+            <button data-preset="pillar" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Pompey's Pillar
+            </button>
+            <button data-preset="sphinxes" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Twin Sphinxes
+            </button>
+            <button data-preset="serapeum" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Serapeum Ruins
+            </button>
+            <button data-preset="walk" class="preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition text-slate-200 hover:bg-white/10">
+                Ground Walk
+            </button>
+        </div>
+    </nav>
+
+    <!-- Subtle Controls Hint -->
+    <div class="fixed bottom-16 left-4 z-10 hidden lg:flex items-center gap-2 text-[11px] text-white/80 bg-slate-900/50 backdrop-blur-sm px-3 py-1.5 rounded-full pointer-events-none">
+        <span>Drag to Orbit • Scroll to Zoom • Right-click to Pan</span>
+    </div>
+
+    <script>
+        /**
+         * Pompey's Pillar (عمود السواري) & Serapeum Archaeological Site 3D Visualization
+         * Built with Three.js (r128) using procedural textures, architectural geometry,
+         * sculpted Sphinx meshes, rocky Acropolis terrain, and excavated ruins.
+         */
+
+        // Global Scene Variables
+        let scene, camera, renderer, controls;
+        let sunLight, hemiLight, fillLight, skyMesh;
+        let clouds = [];
+        let hotspotElements = [];
+        let hotspotsVisible = true;
+        let activeHotspotId = null;
+
+        // Camera smooth interpolation state
+        const cameraTransition = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0,
+            duration: 1.35
+        };
+
+        // Camera Presets matching key photographic perspectives of the site
+        const CAMERA_PRESETS = {
+            overview: {
+                pos: new THREE.Vector3(36, 17, 42),
+                target: new THREE.Vector3(0, 10, -2)
+            },
+            pillar: {
+                pos: new THREE.Vector3(16, 25, 22),
+                target: new THREE.Vector3(0, 18.5, -2)
+            },
+            sphinxes: {
+                // Mirrors the close-up second reference photo: Sphinx in foreground, Pillar rising behind
+                pos: new THREE.Vector3(-12.5, 9.8, 12.2),
+                target: new THREE.Vector3(-2.5, 13.5, -1.5)
+            },
+            serapeum: {
+                pos: new THREE.Vector3(24, 15, -26),
+                target: new THREE.Vector3(-2, 4.5, -4)
+            },
+            walk: {
+                // Mirrors the first reference photo: gravel/paved courtyard looking up at ruins, Sphinx & Pillar
+                pos: new THREE.Vector3(22, 3.2, 31),
+                target: new THREE.Vector3(-1.5, 11.5, -1.5)
+            }
+        };
+
+        // Historical Hotspots Data
+        const HOTSPOTS_DATA = [
+            {
+                id: 'pillar',
+                title: "Pompey's Pillar",
+                arabic: "عمود السواري",
+                badge: "Roman Triumphal Column • 297 AD",
+                position: new THREE.Vector3(0, 26.5, -2),
+                cameraPreset: 'pillar',
+                description: "Erected in 297 AD in honor of Roman Emperor Diocletian, this 26.85-meter monolithic column is carved from a single block of red Aswan granite. It is the largest monolith erected in the Roman world outside Rome and Constantinople.",
+                specs: [
+                    { label: "Total Height", value: "26.85 meters (88 ft)" },
+                    { label: "Material", value: "Red Aswan Granite" },
+                    { label: "Shaft Diameter", value: "2.71 meters at base" },
+                    { label: "Estimated Weight", value: "~285 Metric Tons" }
+                ]
+            },
+            {
+                id: 'sphinxes',
+                title: "Ptolemaic Granite Sphinxes",
+                arabic: "تماثيل أبو الهول الجرانيتية",
+                badge: "Ptolemaic & Roman Era",
+                position: new THREE.Vector3(-6.2, 8.8, 6.2),
+                cameraPreset: 'sphinxes',
+                description: "A pair of rose-granite sphinxes stand guard atop limestone pedestals beside the pillar. Originally sculpted during the Ptolemaic dynasty (likely representing Ptolemy VI Philometor) and later incorporated into the Roman Serapeum precinct.",
+                specs: [
+                    { label: "Material", value: "Pink Aswan Granite" },
+                    { label: "Period", value: "3rd–2nd Century BC" },
+                    { label: "Headdress", value: "Royal Nemes & Uraeus" },
+                    { label: "Orientation", value: "Facing West/Southwest" }
+                ]
+            },
+            {
+                id: 'serapeum',
+                title: "Temple of Serapis (Serapeum)",
+                arabic: "معبد السرابيوم",
+                badge: "Hellenistic Sanctuary • Ptolemy III",
+                position: new THREE.Vector3(-4, 5.2, -13),
+                cameraPreset: 'serapeum',
+                description: "Founded by Ptolemy III Euergetes in the 3rd century BC and dedicated to Serapis, the syncretic Greco-Egyptian patron deity of Alexandria. The complex once housed the famed 'Daughter Library' of the Great Library of Alexandria.",
+                specs: [
+                    { label: "Founder", value: "Ptolemy III (246–222 BC)" },
+                    { label: "Architecture", value: "Greco-Egyptian Acropolis" },
+                    { label: "Subterranean", value: "Catacombs & Sacred Galleries" },
+                    { label: "Destruction", value: "391 AD (Late Antiquity)" }
+                ]
+            },
+            {
+                id: 'colonnade',
+                title: "Courtyard & Colonnade Ruins",
+                arabic: "أطلال الأعمدة والساحة الأثرية",
+                badge: "Archaeological Excavation Zone",
+                position: new THREE.Vector3(14, 2.8, 15),
+                cameraPreset: 'walk',
+                description: "Rows of weathered granite, marble, and porphyry column drums arranged on square limestone plinths trace the ancient porticoes, peribolos enclosure, and ceremonial walkways that surrounded the elevated acropolis.",
+                specs: [
+                    { label: "Column Types", value: "Granite, Marble & Diorite" },
+                    { label: "Paving", value: "Basalt & Limestone Slabs" },
+                    { label: "District", value: "Rhakotis (Ancient Quarter)" },
+                    { label: "Status", value: "Open-Air Archaeological Park" }
+                ]
+            }
+        ];
+
+        /**
+         * Procedural Canvas Textures for realistic weathered stone, granite, gravel, and basalt paving
+         */
+        function createStoneTexture(options = {}) {
+            const {
+                baseColor = '#c89d7c',
+                speckleColors = ['#6e473b', '#e6c8b0', '#3d2822', '#a86f54'],
+                size = 512,
+                grainDensity = 14000,
+                veins = false,
+                blocks = false
+            } = options;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Base fill
+            ctx.fillStyle = baseColor;
+            ctx.fillRect(0, 0, size, size);
+
+            // Subtle cloud noise for natural weathering
+            for (let i = 0; i < 180; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const r = 15 + Math.random() * 55;
+                const grad = ctx.createRadialGradient(x, y, 0, x, y, r);
+                grad.addColorStop(0, i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Mineral speckles (essential for Aswan red/pink granite and limestone)
+            for (let i = 0; i < grainDensity; i++) {
+                const x = Math.random() * size;
+                const y = Math.random() * size;
+                const s = 0.8 + Math.random() * 2.2;
+                ctx.fillStyle = speckleColors[Math.floor(Math.random() * speckleColors.length)];
+                ctx.globalAlpha = 0.35 + Math.random() * 0.45;
+                ctx.fillRect(x, y, s, s);
+            }
+            ctx.globalAlpha = 1.0;
+
+            // Optional masonry block joints
+            if (blocks) {
+                ctx.strokeStyle = 'rgba(55, 42, 30, 0.38)';
+                ctx.lineWidth = 2;
+                const rows = 8;
+                const rowH = size / rows;
+                for (let r = 0; r < rows; r++) {
+                    const y = r * rowH;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(size, y);
+                    ctx.stroke();
+
+                    const cols = 4;
+                    const colW = size / cols;
+                    const offset = (r % 2) * (colW * 0.5);
+                    for (let c = 0; c <= cols; c++) {
+                        const x = (c * colW + offset) % size;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x, y + rowH);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Optional sedimentary strata lines for rocky limestone mound
+            if (veins) {
+                ctx.strokeStyle = 'rgba(85, 68, 48, 0.25)';
+                for (let i = 0; i < 32; i++) {
+                    ctx.lineWidth = 1 + Math.random() * 3;
+                    ctx.beginPath();
+                    let y = Math.random() * size;
+                    ctx.moveTo(0, y);
+                    for (let x = 0; x <= size; x += 32) {
+                        y += (Math.random() - 0.5) * 14;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                }
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            return texture;
+        }
+
+        function createPavingTexture() {
+            const size = 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Mortar base
+            ctx.fillStyle = '#8b867e';
+            ctx.fillRect(0, 0, size, size);
+
+            const rows = 10;
+            const cols = 6;
+            const h = size / rows;
+            const w = size / cols;
+
+            for (let r = 0; r < rows; r++) {
+                const offset = (r % 2) * (w * 0.5);
+                for (let c = -1; c <= cols; c++) {
+                    const shade = 105 + Math.floor(Math.random() * 38);
+                    ctx.fillStyle = `rgb(${shade}, ${shade + 2}, ${shade + 6})`;
+                    const pad = 2.5;
+                    ctx.fillRect(c * w + offset + pad, r * h + pad, w - pad * 2, h - pad * 2);
+                }
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(6, 12);
+            return tex;
+        }
+
+        // Shared Materials Library
+        let MATERIALS = {};
+        function initMaterials() {
+            const redGraniteTex = createStoneTexture({
+                baseColor: '#b87662',
+                speckleColors: ['#4a251d', '#dfb29e', '#261410', '#964e3b'],
+                grainDensity: 20000
+            });
+            redGraniteTex.repeat.set(2, 6);
+
+            const pinkGraniteTex = createStoneTexture({
+                baseColor: '#cfa58a',
+                speckleColors: ['#6b4c3b', '#ebd0be', '#3b2920', '#b58467'],
+                grainDensity: 18000
+            });
+
+            const limestoneTex = createStoneTexture({
+                baseColor: '#d9c5a0',
+                speckleColors: ['#b59c72', '#ede0c7', '#8c7552'],
+                grainDensity: 10000,
+                blocks: true
+            });
+            limestoneTex.repeat.set(2, 2);
+
+            const rockMoundTex = createStoneTexture({
+                baseColor: '#cbb289',
+                speckleColors: ['#8c724d', '#e3d0b0', '#695335', '#a88d65'],
+                grainDensity: 16000,
+                veins: true
+            });
+            rockMoundTex.repeat.set(5, 3);
+
+            const gravelTex = createStoneTexture({
+                baseColor: '#c4b18e',
+                speckleColors: ['#7a6b52', '#e6dac3', '#544836', '#9e8c6c'],
+                grainDensity: 28000
+            });
+            gravelTex.repeat.set(28, 28);
+
+            const pavingTex = createPavingTexture();
+
+            MATERIALS = {
+                redGranite: new THREE.MeshStandardMaterial({
+                    map: redGraniteTex,
+                    roughness: 0.42,
+                    metalness: 0.08
+                }),
+                pinkGranite: new THREE.MeshStandardMaterial({
+                    map: pinkGraniteTex,
+                    roughness: 0.52,
+                    metalness: 0.05
+                }),
+                limestoneBlock: new THREE.MeshStandardMaterial({
+                    map: limestoneTex,
+                    roughness: 0.78,
+                    metalness: 0.02
+                }),
+                limestoneSmooth: new THREE.MeshStandardMaterial({
+                    color: 0xdfd0b4,
+                    roughness: 0.68,
+                    metalness: 0.03
+                }),
+                rockMound: new THREE.MeshStandardMaterial({
+                    map: rockMoundTex,
+                    roughness: 0.92,
+                    metalness: 0.01,
+                    flatShading: true
+                }),
+                gravelGround: new THREE.MeshStandardMaterial({
+                    map: gravelTex,
+                    roughness: 0.95,
+                    metalness: 0.0
+                }),
+                stoneWalkway: new THREE.MeshStandardMaterial({
+                    map: pavingTex,
+                    roughness: 0.75,
+                    metalness: 0.05
+                }),
+                darkGranite: new THREE.MeshStandardMaterial({
+                    color: 0x4b5563,
+                    roughness: 0.5,
+                    metalness: 0.12
+                }),
+                marble: new THREE.MeshStandardMaterial({
+                    color: 0xe5e7eb,
+                    roughness: 0.45,
+                    metalness: 0.05
+                }),
+                catacombVoid: new THREE.MeshBasicMaterial({
+                    color: 0x111318
+                }),
+                foliage: new THREE.MeshStandardMaterial({
+                    color: 0x5c743d,
+                    roughness: 0.85
+                })
+            };
+        }
+
+        /**
+         * Build 1: Pompey's Pillar (عمود السواري)
+         * Multi-tiered limestone pedestal, attic torus base, 20.7m monolithic red Aswan granite shaft
+         * with entasis taper, and detailed Corinthian capital with acanthus leaves and corner volutes.
+         */
+        function buildPompeysPillar() {
+            const pillarGroup = new THREE.Group();
+            pillarGroup.position.set(0, 5.2, -2); // Seated atop the rocky Acropolis plateau
+
+            // 1. Sub-foundation plinths
+            const step1 = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.7, 6.4), MATERIALS.limestoneBlock);
+            step1.position.y = 0.35;
+            step1.castShadow = true;
+            step1.receiveShadow = true;
+            pillarGroup.add(step1);
+
+            const step2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.75, 5.5), MATERIALS.limestoneBlock);
+            step2.position.y = 1.075;
+            step2.castShadow = true;
+            step2.receiveShadow = true;
+            pillarGroup.add(step2);
+
+            // 2. Main Pedestal Die (with Greek dedicatory inscription plaque detail)
+            const pedestalDie = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.1, 4.5), MATERIALS.limestoneBlock);
+            pedestalDie.position.y = 3.0;
+            pedestalDie.castShadow = true;
+            pedestalDie.receiveShadow = true;
+            pillarGroup.add(pedestalDie);
+
+            // Pedestal Cornice & Moulding
+            const corniceLower = new THREE.Mesh(new THREE.BoxGeometry(4.9, 0.35, 4.9), MATERIALS.limestoneSmooth);
+            corniceLower.position.y = 4.7;
+            corniceLower.castShadow = true;
+            pillarGroup.add(corniceLower);
+
+            const corniceUpper = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.4, 5.2), MATERIALS.limestoneSmooth);
+            corniceUpper.position.y = 5.05;
+            corniceUpper.castShadow = true;
+            pillarGroup.add(corniceUpper);
+
+            // 3. Attic Column Base (Plinth + Lower Torus + Scotia + Upper Torus)
+            const atticPlinth = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 3.8), MATERIALS.pinkGranite);
+            atticPlinth.position.y = 5.475;
+            atticPlinth.castShadow = true;
+            pillarGroup.add(atticPlinth);
+
+            const lowerTorus = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.24, 16, 36), MATERIALS.redGranite);
+            lowerTorus.rotation.x = Math.PI / 2;
+            lowerTorus.position.y = 5.88;
+            lowerTorus.castShadow = true;
+            pillarGroup.add(lowerTorus);
+
+            const scotiaNeck = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.46, 0.32, 36), MATERIALS.redGranite);
+            scotiaNeck.position.y = 6.14;
+            pillarGroup.add(scotiaNeck);
+
+            const upperTorus = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.18, 16, 36), MATERIALS.redGranite);
+            upperTorus.rotation.x = Math.PI / 2;
+            upperTorus.position.y = 6.38;
+            pillarGroup.add(upperTorus);
+
+            // 4. Monolithic Red Aswan Granite Shaft (20.7m tall, tapered with subtle entasis)
+            const shaftHeight = 18.8;
+            const shaftGeo = new THREE.CylinderGeometry(1.16, 1.36, shaftHeight, 48, 12);
+            // Apply subtle classical entasis curve
+            const posAttr = shaftGeo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const y = posAttr.getY(i);
+                const t = (y + shaftHeight / 2) / shaftHeight; // 0 at bottom, 1 at top
+                const entasis = Math.sin(t * Math.PI) * 0.045;
+                const x = posAttr.getX(i);
+                const z = posAttr.getZ(i);
+                const r = Math.sqrt(x * x + z * z);
+                if (r > 0.001) {
+                    const scale = (r + entasis) / r;
+                    posAttr.setX(i, x * scale);
+                    posAttr.setZ(i, z * scale);
+                }
+            }
+            shaftGeo.computeVertexNormals();
+
+            const shaft = new THREE.Mesh(shaftGeo, MATERIALS.redGranite);
+            shaft.position.y = 6.5 + shaftHeight / 2;
+            shaft.castShadow = true;
+            shaft.receiveShadow = true;
+            pillarGroup.add(shaft);
+
+            // Astragal necking ring at top of shaft
+            const astragal = new THREE.Mesh(new THREE.TorusGeometry(1.19, 0.11, 12, 36), MATERIALS.redGranite);
+            astragal.rotation.x = Math.PI / 2;
+            astragal.position.y = 6.5 + shaftHeight;
+            pillarGroup.add(astragal);
+
+            // 5. Ornate Corinthian Capital
+            const capBaseY = 6.5 + shaftHeight + 0.1;
+            const capitalGroup = new THREE.Group();
+            capitalGroup.position.y = capBaseY;
+
+            // Bell core (Kalathos)
+            const bellCore = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.18, 2.35, 32), MATERIALS.pinkGranite);
+            bellCore.position.y = 1.175;
+            bellCore.castShadow = true;
+            capitalGroup.add(bellCore);
+
+            // Two tiers of carved Acanthus leaves around the bell
+            const leafGeo = new THREE.BoxGeometry(0.36, 0.85, 0.24);
+            // Lower tier (8 leaves)
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const leaf = new THREE.Mesh(leafGeo, MATERIALS.pinkGranite);
+                leaf.position.set(Math.cos(angle) * 1.28, 0.52, Math.sin(angle) * 1.28);
+                leaf.rotation.y = -angle;
+                leaf.rotation.z = -0.22; // Outward curl
+                leaf.castShadow = true;
+                capitalGroup.add(leaf);
+            }
+            // Upper tier (8 staggered taller leaves)
+            const upperLeafGeo = new THREE.BoxGeometry(0.4, 1.1, 0.28);
+            for (let i = 0; i < 8; i++) {
+                const angle = ((i + 0.5) / 8) * Math.PI * 2;
+                const leaf = new THREE.Mesh(upperLeafGeo, MATERIALS.pinkGranite);
+                leaf.position.set(Math.cos(angle) * 1.44, 1.18, Math.sin(angle) * 1.44);
+                leaf.rotation.y = -angle;
+                leaf.rotation.z = -0.3;
+                leaf.castShadow = true;
+                capitalGroup.add(leaf);
+            }
+
+            // Four pairs of corner Volutes (scrolls)
+            const voluteGeo = new THREE.TorusGeometry(0.34, 0.11, 10, 20);
+            const cornerAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+            cornerAngles.forEach(angle => {
+                const dist = 1.76;
+                const volute = new THREE.Mesh(voluteGeo, MATERIALS.pinkGranite);
+                volute.position.set(Math.cos(angle) * dist, 1.98, Math.sin(angle) * dist);
+                volute.rotation.y = -angle + Math.PI / 2;
+                volute.castShadow = true;
+                capitalGroup.add(volute);
+            });
+
+            // Concave-sided Abacus slab on top of capital
+            const abacusLower = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 3.45), MATERIALS.pinkGranite);
+            abacusLower.position.y = 2.38;
+            abacusLower.castShadow = true;
+            capitalGroup.add(abacusLower);
+
+            const abacusUpper = new THREE.Mesh(new THREE.BoxGeometry(3.68, 0.26, 3.68), MATERIALS.pinkGranite);
+            abacusUpper.position.y = 2.62;
+            abacusUpper.castShadow = true;
+            capitalGroup.add(abacusUpper);
+
+            // Top circular plinth drum (for Diocletian's missing porphyry statue)
+            const statueBase = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.35, 24), MATERIALS.pinkGranite);
+            statueBase.position.y = 2.92;
+            capitalGroup.add(statueBase);
+
+            pillarGroup.add(capitalGroup);
+            scene.add(pillarGroup);
+        }
+
+        /**
+         * Build 2: Detailed Ptolemaic/Roman Granite Sphinx
+         * Sculpted with elevated rectangular limestone pedestal, plinth, lion haunches,
+         * muscular torso, outstretched front paws, royal Nemes headdress, Uraeus, and facial contours.
+         */
+        function createSphinxMonument() {
+            const group = new THREE.Group();
+
+            // 1. Elevated Rectangular Limestone Pedestal (matching 2nd reference photo)
+            const pedBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.55, 6.4), MATERIALS.limestoneBlock);
+            pedBase.position.y = 0.275;
+            pedBase.castShadow = true;
+            pedBase.receiveShadow = true;
+            group.add(pedBase);
+
+            const pedBody = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.25, 5.9), MATERIALS.limestoneBlock);
+            pedBody.position.y = 1.675;
+            pedBody.castShadow = true;
+            pedBody.receiveShadow = true;
+            group.add(pedBody);
+
+            // Stepped Crown Cornice
+            const pedCornice1 = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.22, 6.15), MATERIALS.limestoneSmooth);
+            pedCornice1.position.y = 2.91;
+            pedCornice1.castShadow = true;
+            group.add(pedCornice1);
+
+            const pedCornice2 = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.25, 6.35), MATERIALS.limestoneSmooth);
+            pedCornice2.position.y = 3.14;
+            pedCornice2.castShadow = true;
+            group.add(pedCornice2);
+
+            // 2. Rose Granite Sphinx Sculpture (facing +Z in local space)
+            const sphinx = new THREE.Group();
+            sphinx.position.y = 3.26;
+
+            // Granite base slab beneath the Sphinx
+            const granitePlinth = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.42, 5.2), MATERIALS.pinkGranite);
+            granitePlinth.position.y = 0.21;
+            granitePlinth.castShadow = true;
+            granitePlinth.receiveShadow = true;
+            sphinx.add(granitePlinth);
+
+            // Lion Body / Torso (sculpted tapered cylinder + rounded back)
+            const torsoGeo = new THREE.CylinderGeometry(0.76, 0.88, 2.8, 24);
+            torsoGeo.rotateX(Math.PI / 2);
+            const torso = new THREE.Mesh(torsoGeo, MATERIALS.pinkGranite);
+            torso.scale.set(1.05, 0.92, 1.0);
+            torso.position.set(0, 1.02, -0.35);
+            torso.castShadow = true;
+            torso.receiveShadow = true;
+            sphinx.add(torso);
+
+            // Crouching Rear Haunches & Hind Legs (Left & Right)
+            [-0.78, 0.78].forEach(sideX => {
+                const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.68, 20, 16), MATERIALS.pinkGranite);
+                haunch.scale.set(0.65, 0.95, 1.45);
+                haunch.position.set(sideX, 0.98, -1.25);
+                haunch.castShadow = true;
+                sphinx.add(haunch);
+
+                const hindPaw = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 1.15), MATERIALS.pinkGranite);
+                hindPaw.position.set(sideX * 1.08, 0.54, -0.75);
+                hindPaw.castShadow = true;
+                sphinx.add(hindPaw);
+            });
+
+            // Chest & Shoulders
+            const chest = new THREE.Mesh(new THREE.SphereGeometry(0.84, 24, 20), MATERIALS.pinkGranite);
+            chest.scale.set(1.02, 1.15, 0.95);
+            chest.position.set(0, 1.25, 0.72);
+            chest.castShadow = true;
+            sphinx.add(chest);
+
+            // Outstretched Forelegs & Paws
+            [-0.56, 0.56].forEach(sideX => {
+                const foreleg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 1.85), MATERIALS.pinkGranite);
+                foreleg.position.set(sideX, 0.58, 1.55);
+                foreleg.castShadow = true;
+                foreleg.receiveShadow = true;
+                sphinx.add(foreleg);
+
+                // Rounded Paw tip
+                const paw = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), MATERIALS.pinkGranite);
+                paw.scale.set(1.0, 0.78, 1.35);
+                paw.position.set(sideX, 0.56, 2.42);
+                paw.castShadow = true;
+                sphinx.add(paw);
+            });
+
+            // Royal Nemes Headdress (broad winged hood + front lappets)
+            const nemesGroup = new THREE.Group();
+            nemesGroup.position.set(0, 2.28, 0.95);
+
+            // Crown of Nemes
+            const hoodCrown = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 20), MATERIALS.pinkGranite);
+            hoodCrown.scale.set(1.18, 1.08, 1.05);
+            hoodCrown.castShadow = true;
+            nemesGroup.add(hoodCrown);
+
+            // Flared side wings of the Nemes headdress
+            [-0.58, 0.58].forEach(sideX => {
+                const wing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.18, 0.62), MATERIALS.pinkGranite);
+                wing.position.set(sideX, -0.25, -0.05);
+                wing.rotation.z = sideX > 0 ? 0.22 : -0.22;
+                wing.rotation.x = 0.08;
+                wing.castShadow = true;
+                nemesGroup.add(wing);
+
+                // Front lappet resting on chest
+                const lappet = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.24), MATERIALS.pinkGranite);
+                lappet.position.set(sideX * 0.72, -0.88, 0.28);
+                lappet.rotation.x = -0.15;
+                lappet.castShadow = true;
+                nemesGroup.add(lappet);
+            });
+
+            // Back queue (braided tail of Nemes)
+            const queue = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.95, 12), MATERIALS.pinkGranite);
+            queue.position.set(0, -0.58, -0.58);
+            queue.rotation.x = 0.28;
+            nemesGroup.add(queue);
+
+            // Sculpted Pharaoh Face
+            const face = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 20), MATERIALS.pinkGranite);
+            face.scale.set(0.92, 1.14, 0.95);
+            face.position.set(0, -0.05, 0.34);
+            face.castShadow = true;
+            nemesGroup.add(face);
+
+            // Brow ridge & Cheekbones
+            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.22), MATERIALS.pinkGranite);
+            brow.position.set(0, 0.14, 0.68);
+            nemesGroup.add(brow);
+
+            // Nose bridge & Chin
+            const nose = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.22, 0.16), MATERIALS.pinkGranite);
+            nose.position.set(0, -0.02, 0.74);
+            nose.rotation.x = -0.18;
+            nemesGroup.add(nose);
+
+            const chin = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), MATERIALS.pinkGranite);
+            chin.position.set(0, -0.34, 0.66);
+            nemesGroup.add(chin);
+
+            // Royal Uraeus (sacred cobra emblem on forehead)
+            const uraeus = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.26, 10), MATERIALS.pinkGranite);
+            uraeus.position.set(0, 0.36, 0.66);
+            uraeus.rotation.x = 0.22;
+            nemesGroup.add(uraeus);
+
+            sphinx.add(nemesGroup);
+            group.add(sphinx);
+
+            return group;
+        }
+
+        function buildSphinxes() {
+            // Primary Sphinx positioned prominently on the southwest terrace near the Pillar (matching Reference Photo 2)
+            const sphinx1 = createSphinxMonument();
+            sphinx1.position.set(-6.2, 5.0, 6.2);
+            sphinx1.rotation.y = -0.42; // Facing toward viewer in Sphinxes preset
+            scene.add(sphinx1);
+
+            // Twin companion Sphinx flanking the eastern approach of the Acropolis terrace
+            const sphinx2 = createSphinxMonument();
+            sphinx2.position.set(7.4, 4.9, 5.8);
+            sphinx2.rotation.y = -0.42;
+            scene.add(sphinx2);
+        }
+
+        /**
+         * Build 3: The Rocky Limestone Acropolis Mound & Excavated Serapeum Ruins
+         */
+        function buildAcropolisAndSerapeum() {
+            const siteGroup = new THREE.Group();
+
+            // 1. Extensive Gravel Ground Plane of the Archaeological Park
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), MATERIALS.gravelGround);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            siteGroup.add(ground);
+
+            // 2. Sculpted Rocky Limestone Acropolis Mound (under Pompey's Pillar & Sphinxes)
+            // Irregular organic cliff/hilltop built from displaced vertex geometry
+            const moundGeo = new THREE.CylinderGeometry(14.5, 22.5, 5.4, 48, 8);
+            const mPos = moundGeo.attributes.position;
+            for (let i = 0; i < mPos.count; i++) {
+                let x = mPos.getX(i);
+                let y = mPos.getY(i);
+                let z = mPos.getZ(i);
+                const angle = Math.atan2(z, x);
+                const radialNoise =
+                    Math.sin(angle * 3.0) * 1.8 +
+                    Math.cos(angle * 5.0 + 1.1) * 1.2 +
+                    Math.sin(angle * 9.0) * 0.65;
+
+                // Keep top plateau level for the monuments while cragging the rocky slopes
+                if (y < 2.3) {
+                    const factor = 1 + (radialNoise / 18);
+                    x *= factor;
+                    z *= factor;
+                    y += (Math.sin(x * 0.4) * Math.cos(z * 0.4)) * 0.35;
+                } else {
+                    const topFactor = 1 + (radialNoise / 26);
+                    x *= topFactor;
+                    z *= topFactor;
+                }
+                mPos.setXYZ(i, x, y, z);
+            }
+            moundGeo.computeVertexNormals();
+
+            const acropolisMound = new THREE.Mesh(moundGeo, MATERIALS.rockMound);
+            acropolisMound.position.set(0, 2.6, 0.5);
+            acropolisMound.castShadow = true;
+            acropolisMound.receiveShadow = true;
+            siteGroup.add(acropolisMound);
+
+            // Secondary western rocky outcrop (visible behind Sphinx in Reference Photo 1)
+            const westMoundGeo = new THREE.DodecahedronGeometry(6.8, 2);
+            const westMound = new THREE.Mesh(westMoundGeo, MATERIALS.rockMound);
+            westMound.scale.set(1.8, 0.65, 1.4);
+            westMound.position.set(-16.5, 2.2, 2.5);
+            westMound.castShadow = true;
+            westMound.receiveShadow = true;
+            siteGroup.add(westMound);
+
+            // 3. Modern Visitor Stone-Paved Pathways (matching foreground right in Reference Photo 1)
+            const pathMain = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.14, 42), MATERIALS.stoneWalkway);
+            pathMain.position.set(18.5, 0.07, 19);
+            pathMain.rotation.y = -0.35;
+            pathMain.receiveShadow = true;
+            siteGroup.add(pathMain);
+
+            const pathCross = new THREE.Mesh(new THREE.BoxGeometry(44, 0.14, 6.2), MATERIALS.stoneWalkway);
+            pathCross.position.set(4, 0.07, 29);
+            pathCross.receiveShadow = true;
+            siteGroup.add(pathCross);
+
+            // 4. Open-Air Colonnade Display: Rows of Broken Granite & Marble Columns on Square Plinths
+            // (Directly replicating the foreground row of short column fragments in Reference Photo 1)
+            const columnSpecs = [
+                // Front display row along the southern gravel courtyard
+                { x: -16.5, z: 18.5, h: 2.3, r: 0.52, mat: MATERIALS.pinkGranite, broken: true },
+                { x: -12.5, z: 19.0, h: 3.1, r: 0.48, mat: MATERIALS.redGranite, broken: false },
+                { x: -8.2,  z: 18.4, h: 2.6, r: 0.58, mat: MATERIALS.pinkGranite, broken: true },
+                { x: -3.5,  z: 19.2, h: 2.1, r: 0.50, mat: MATERIALS.limestoneBlock, broken: true },
+                { x: 1.2,   z: 18.6, h: 2.8, r: 0.46, mat: MATERIALS.redGranite, broken: false },
+                { x: 5.4,   z: 19.1, h: 3.6, r: 0.36, mat: MATERIALS.marble, broken: false },
+                { x: 9.2,   z: 18.5, h: 2.4, r: 0.44, mat: MATERIALS.darkGranite, broken: true },
+                { x: 12.8,  z: 19.0, h: 2.9, r: 0.48, mat: MATERIALS.redGranite, broken: false },
+                { x: 16.4,  z: 18.4, h: 3.3, r: 0.35, mat: MATERIALS.marble, broken: false },
+                { x: 20.1,  z: 18.9, h: 2.2, r: 0.50, mat: MATERIALS.pinkGranite, broken: true },
+                { x: 23.8,  z: 18.3, h: 2.7, r: 0.45, mat: MATERIALS.redGranite, broken: false },
+
+                // Eastern Serapeum colonnade aisle
+                { x: 24.5, z: 11.0, h: 3.4, r: 0.45, mat: MATERIALS.redGranite, broken: false },
+                { x: 24.8, z: 5.5,  h: 2.9, r: 0.46, mat: MATERIALS.pinkGranite, broken: true },
+                { x: 24.5, z: 0.0,  h: 3.8, r: 0.44, mat: MATERIALS.redGranite, broken: false },
+                { x: 24.7, z: -5.5, h: 2.5, r: 0.48, mat: MATERIALS.marble, broken: true },
+                { x: 24.4, z: -11.0, h: 3.2, r: 0.45, mat: MATERIALS.redGranite, broken: false }
+            ];
+
+            columnSpecs.forEach(spec => {
+                const colUnit = new THREE.Group();
+                colUnit.position.set(spec.x, 0, spec.z);
+
+                // Square limestone display plinth
+                const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.65, 1.55), MATERIALS.limestoneSmooth);
+                plinth.position.y = 0.325;
+                plinth.castShadow = true;
+                plinth.receiveShadow = true;
+                colUnit.add(plinth);
+
+                // Column shaft fragment
+                const shaft = new THREE.Mesh(
+                    new THREE.CylinderGeometry(spec.r * 0.94, spec.r, spec.h, 24),
+                    spec.mat
+                );
+                shaft.position.y = 0.65 + spec.h / 2;
+                shaft.castShadow = true;
+                shaft.receiveShadow = true;
+                colUnit.add(shaft);
+
+                // Fractured jagged top cap if broken
+                if (spec.broken) {
+                    const fracture = new THREE.Mesh(
+                        new THREE.DodecahedronGeometry(spec.r * 0.85, 0),
+                        spec.mat
+                    );
+                    fracture.scale.set(1.0, 0.35, 1.0);
+                    fracture.position.y = 0.65 + spec.h;
+                    fracture.rotation.y = Math.random() * Math.PI;
+                    colUnit.add(fracture);
+                }
+
+                siteGroup.add(colUnit);
+            });
+
+            // 5. Excavated Serapeum Temple Ruins & Subterranean Galleries (North/Northwest side)
+            const serapeumGroup = new THREE.Group();
+            serapeumGroup.position.set(-4, 0, -16);
+
+            // Sunken limestone temple stylobate & foundation walls
+            const wallSpecs = [
+                { x: 0, z: 0, w: 22, h: 2.4, d: 1.6 },
+                { x: -10.2, z: -6, w: 1.6, h: 2.8, d: 12 },
+                { x: 10.2, z: -6, w: 1.6, h: 2.1, d: 12 },
+                { x: 0, z: -11.5, w: 22, h: 3.1, d: 1.8 },
+                { x: -4.5, z: -5.5, w: 1.2, h: 1.7, d: 9 },
+                { x: 4.5, z: -5.5, w: 1.2, h: 1.9, d: 9 }
+            ];
+
+            wallSpecs.forEach(w => {
+                const wall = new THREE.Mesh(
+                    new THREE.BoxGeometry(w.w, w.h, w.d),
+                    MATERIALS.limestoneBlock
+                );
+                wall.position.set(w.x, w.h / 2, w.z);
+                wall.castShadow = true;
+                wall.receiveShadow = true;
+                serapeumGroup.add(wall);
+            });
+
+            // Subterranean Catacomb / Sacred Gallery Arched Entrances carved into the northern cliff
+            [-5.5, 5.5].forEach(portalX => {
+                const portalFrame = new THREE.Group();
+                portalFrame.position.set(portalX, 0, 5.2);
+
+                const leftJamb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.8, 1.8), MATERIALS.limestoneBlock);
+                leftJamb.position.set(-1.35, 1.4, 0);
+                leftJamb.castShadow = true;
+                portalFrame.add(leftJamb);
+
+                const rightJamb = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.8, 1.8), MATERIALS.limestoneBlock);
+                rightJamb.position.set(1.35, 1.4, 0);
+                rightJamb.castShadow = true;
+                portalFrame.add(rightJamb);
+
+                const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.85, 2.0), MATERIALS.limestoneBlock);
+                lintel.position.set(0, 3.1, 0);
+                lintel.castShadow = true;
+                portalFrame.add(lintel);
+
+                // Dark subterranean passage interior
+                const voidPassage = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.75), MATERIALS.catacombVoid);
+                voidPassage.position.set(0, 1.38, -0.2);
+                voidPassage.rotation.y = Math.PI;
+                portalFrame.add(voidPassage);
+
+                // Stone descending steps
+                for (let s = 0; s < 4; s++) {
+                    const step = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.22, 0.55), MATERIALS.limestoneSmooth);
+                    step.position.set(0, 0.11 + s * 0.15, -0.6 - s * 0.45);
+                    portalFrame.add(step);
+                }
+
+                serapeumGroup.add(portalFrame);
+            });
+
+            // Scattered fallen blocks & carved entablature fragments around the Serapeum
+            const fallenBlocks = [
+                { x: -7, y: 0.45, z: -2.5, sx: 2.1, sy: 0.9, sz: 1.2, ry: 0.3 },
+                { x: 2.2, y: 0.4, z: -3.0, sx: 1.8, sy: 0.8, sz: 1.4, ry: -0.45 },
+                { x: 7.4, y: 0.5, z: -8.2, sx: 2.4, sy: 1.0, sz: 1.1, ry: 0.8 },
+                { x: -2.0, y: 0.35, z: -8.5, sx: 1.6, sy: 0.7, sz: 1.3, ry: 0.15 }
+            ];
+            fallenBlocks.forEach(b => {
+                const block = new THREE.Mesh(new THREE.BoxGeometry(b.sx, b.sy, b.sz), MATERIALS.limestoneBlock);
+                block.position.set(b.x, b.y, b.z);
+                block.rotation.y = b.ry;
+                block.castShadow = true;
+                block.receiveShadow = true;
+                serapeumGroup.add(block);
+            });
+
+            siteGroup.add(serapeumGroup);
+
+            // 6. Surrounding Perimeter Limestone Wall of the Archaeological Enclosure
+            const perimeterDist = 48;
+            const wallHeight = 3.6;
+            const wallThickness = 1.2;
+
+            const northWall = new THREE.Mesh(new THREE.BoxGeometry(perimeterDist * 2, wallHeight, wallThickness), MATERIALS.limestoneBlock);
+            northWall.position.set(0, wallHeight / 2, -perimeterDist);
+            northWall.receiveShadow = true;
+            siteGroup.add(northWall);
+
+            const westWall = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallHeight, perimeterDist * 2), MATERIALS.limestoneBlock);
+            westWall.position.set(-perimeterDist, wallHeight / 2, 0);
+            westWall.receiveShadow = true;
+            siteGroup.add(westWall);
+
+            const eastWall = new THREE.Mesh(new THREE.BoxGeometry(wallThickness, wallHeight, perimeterDist * 2), MATERIALS.limestoneBlock);
+            eastWall.position.set(perimeterDist, wallHeight / 2, 0);
+            eastWall.receiveShadow = true;
+            siteGroup.add(eastWall);
+
+            // 7. Subtle Mediterranean Scrub & Palms along the outer perimeter
+            for (let i = 0; i < 24; i++) {
+                const angle = (i / 24) * Math.PI * 2;
+                const dist = 34 + (i % 3) * 4.5;
+                const bush = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(0.65 + (i % 3) * 0.25, 1),
+                    MATERIALS.foliage
+                );
+                bush.scale.set(1.3, 0.75, 1.3);
+                bush.position.set(Math.cos(angle) * dist, 0.4, Math.sin(angle) * dist);
+                bush.castShadow = true;
+                siteGroup.add(bush);
+            }
+
+            scene.add(siteGroup);
+        }
+
+        /**
+         * Build 4: Mediterranean Alexandria Sky Dome, Drifting Clouds & Dynamic Sunlight
+         */
+        function buildSkyAndLighting() {
+            // Gradient Sky Dome Shader
+            const skyGeo = new THREE.SphereGeometry(180, 32, 24);
+            const skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: {
+                    topColor: { value: new THREE.Color(0x1d70b8) },
+                    horizonColor: { value: new THREE.Color(0x9bd4f5) },
+                    bottomColor: { value: new THREE.Color(0xe6dcc8) }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+                        vWorldPosition = worldPosition.xyz;
+                        gl_Position = projectionMatrix * viewMatrix * worldPosition;
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 topColor;
+                    uniform vec3 horizonColor;
+                    uniform vec3 bottomColor;
+                    varying vec3 vWorldPosition;
+                    void main() {
+                        float h = normalize(vWorldPosition).y;
+                        vec3 col = mix(horizonColor, topColor, pow(max(h, 0.0), 0.65));
+                        col = mix(bottomColor, col, smoothstep(-0.08, 0.05, h));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            skyMesh = new THREE.Mesh(skyGeo, skyMat);
+            scene.add(skyMesh);
+
+            // Soft Drifting Volumetric-style Cloud Clusters
+            const cloudMat = new THREE.MeshLambertMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.82
+            });
+
+            for (let c = 0; c < 14; c++) {
+                const cloudCluster = new THREE.Group();
+                const puffs = 4 + Math.floor(Math.random() * 4);
+                for (let p = 0; p < puffs; p++) {
+                    const puff = new THREE.Mesh(
+                        new THREE.SphereGeometry(3.2 + Math.random() * 2.8, 12, 10),
+                        cloudMat
+                    );
+                    puff.scale.set(1.5, 0.55, 1.1);
+                    puff.position.set(
+                        (p - puffs / 2) * 3.4,
+                        (Math.random() - 0.5) * 1.1,
+                        (Math.random() - 0.5) * 2.5
+                    );
+                    cloudCluster.add(puff);
+                }
+                cloudCluster.position.set(
+                    (Math.random() - 0.5) * 180,
+                    44 + Math.random() * 22,
+                    -40 - Math.random() * 70
+                );
+                cloudCluster.userData.speed = 0.35 + Math.random() * 0.45;
+                scene.add(cloudCluster);
+                clouds.push(cloudCluster);
+            }
+
+            // Hemisphere Sky/Sand Bounce Light
+            hemiLight = new THREE.HemisphereLight(0x93c5fd, 0xd4b88c, 0.62);
+            scene.add(hemiLight);
+
+            // Primary Egyptian Sunlight with high-res Shadow Map
+            sunLight = new THREE.DirectionalLight(0xfff5e0, 1.35);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 2048;
+            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.camera.near = 5;
+            sunLight.shadow.camera.far = 160;
+            const d = 48;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            sunLight.shadow.bias = -0.0005;
+            scene.add(sunLight);
+
+            // Subtle cool fill light from the Mediterranean Sea direction
+            fillLight = new THREE.DirectionalLight(0xbae6fd, 0.28);
+            fillLight.position.set(-40, 20, -35);
+            scene.add(fillLight);
+
+            updateSunlightBySlider(48);
+        }
+
+        /**
+         * Adjusts sun elevation, azimuth, light color, fog, and sky gradient
+         * based on the Time-of-Day slider (0 = Morning, 50 = Noon, 100 = Golden Hour)
+         */
+        function updateSunlightBySlider(val) {
+            const t = val / 100; // 0 to 1
+            const timeLabel = document.getElementById('time-label');
+
+            // Sun angle across the southern Alexandria sky
+            const azimuth = THREE.MathUtils.lerp(-0.95, 1.15, t);
+            const elevation = Math.sin(t * Math.PI) * 0.85 + 0.22;
+            const radius = 75;
+
+            sunLight.position.set(
+                Math.sin(azimuth) * Math.cos(elevation) * radius,
+                Math.sin(elevation) * radius,
+                Math.cos(azimuth) * Math.cos(elevation) * radius
+            );
+
+            // Color & label interpolation
+            if (t < 0.28) {
+                timeLabel.textContent = "Morning (08:30)";
+                sunLight.color.setHex(0xffdfba);
+                sunLight.intensity = 1.25;
+                skyMesh.material.uniforms.topColor.value.setHex(0x2563eb);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0xfde68a);
+                scene.fog.color.setHex(0xf3e5c8);
+            } else if (t < 0.72) {
+                timeLabel.textContent = "Noon (12:30)";
+                sunLight.color.setHex(0xfff8eb);
+                sunLight.intensity = 1.4;
+                skyMesh.material.uniforms.topColor.value.setHex(0x1d70b8);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0x9bd4f5);
+                scene.fog.color.setHex(0xc8e3f5);
+            } else {
+                timeLabel.textContent = "Golden Hour (17:45)";
+                sunLight.color.setHex(0xff9e5e);
+                sunLight.intensity = 1.35;
+                skyMesh.material.uniforms.topColor.value.setHex(0x1e3a8a);
+                skyMesh.material.uniforms.horizonColor.value.setHex(0xfb923c);
+                scene.fog.color.setHex(0xf4c29f);
+            }
+        }
+
+        /**
+         * Initialize Interactive 3D Projected Hotspots
+         */
+        function initHotspots() {
+            const layer = document.getElementById('hotspots-layer');
+            layer.innerHTML = '';
+            hotspotElements = [];
+
+            HOTSPOTS_DATA.forEach(item => {
+                const el = document.createElement('button');
+                el.className = 'hotspot-pin group flex items-center gap-2 focus:outline-none';
+                el.setAttribute('aria-label', `Inspect ${item.title}`);
+                el.innerHTML = `
+                    <span class="relative flex h-7 w-7 items-center justify-center">
+                        <span class="pulse-ring absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-5 w-5 bg-amber-500 border-2 border-white shadow-lg items-center justify-center text-[10px] font-bold text-slate-950">i</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900/85 backdrop-blur-md border border-white/20 text-white text-xs font-semibold shadow-lg whitespace-nowrap group-hover:bg-amber-500 group-hover:text-slate-950 transition">
+                        ${item.title}
+                    </span>
+                `;
+
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openHotspotInfo(item);
+                    if (item.cameraPreset) {
+                        flyToPreset(item.cameraPreset);
+                    }
+                });
+
+                layer.appendChild(el);
+                hotspotElements.push({ data: item, element: el });
+            });
+        }
+
+        function updateHotspotsProjection() {
+            if (!hotspotsVisible) {
+                hotspotElements.forEach(h => h.element.style.display = 'none');
+                return;
+            }
+
+            const widthHalf = window.innerWidth / 2;
+            const heightHalf = window.innerHeight / 2;
+
+            hotspotElements.forEach(({ data, element }) => {
+                element.style.display = 'flex';
+                const projected = data.position.clone().project(camera);
+
+                // Hide if behind camera
+                if (projected.z > 1) {
+                    element.classList.add('hidden-behind');
+                } else {
+                    element.classList.remove('hidden-behind');
+                    const x = (projected.x * widthHalf) + widthHalf;
+                    const y = -(projected.y * heightHalf) + heightHalf;
+                    element.style.left = `${x}px`;
+                    element.style.top = `${y}px`;
+                }
+            });
+        }
+
+        function openHotspotInfo(item) {
+            activeHotspotId = item.id;
+            const modal = document.getElementById('info-modal');
+            document.getElementById('info-badge').textContent = item.badge;
+            document.getElementById('info-title').textContent = item.title;
+            document.getElementById('info-arabic').textContent = item.arabic;
+            document.getElementById('info-desc').textContent = item.description;
+
+            const specsGrid = document.getElementById('info-specs');
+            specsGrid.innerHTML = item.specs.map(s => `
+                <div class="bg-white/5 rounded-lg px-2.5 py-1.5">
+                    <span class="text-slate-400 block text-[10px]">${s.label}</span>
+                    <span class="text-slate-100 font-semibold">${s.value}</span>
+                </div>
+            `).join('');
+
+            modal.classList.remove('translate-y-4', 'opacity-0', 'pointer-events-none');
+            modal.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+
+        function closeHotspotInfo() {
+            activeHotspotId = null;
+            const modal = document.getElementById('info-modal');
+            modal.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
+            modal.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
+        }
+
+        /**
+         * Smooth Camera Preset Transition
+         */
+        function flyToPreset(presetKey) {
+            const preset = CAMERA_PRESETS[presetKey];
+            if (!preset) return;
+
+            // Update active button state
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.dataset.preset === presetKey) {
+                    btn.classList.add('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.remove('text-slate-200', 'hover:bg-white/10');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-950', 'shadow-md');
+                    btn.classList.add('text-slate-200', 'hover:bg-white/10');
+                }
+            });
+
+            cameraTransition.startPos.copy(camera.position);
+            cameraTransition.endPos.copy(preset.pos);
+            cameraTransition.startTarget.copy(controls.target);
+            cameraTransition.endTarget.copy(preset.target);
+            cameraTransition.progress = 0;
+            cameraTransition.active = true;
+        }
+
+        /**
+         * Main Initialization & Render Loop
+         */
+        function init() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene & Atmospheric Fog
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0xc8e3f5, 0.0038);
+
+            // Perspective Camera
+            camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.5, 400);
+            camera.position.copy(CAMERA_PRESETS.overview.pos);
+
+            // WebGL Renderer with soft shadows and ACES Filmic Tone Mapping
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            // Interactive OrbitControls
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.copy(CAMERA_PRESETS.overview.target);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.maxPolarAngle = Math.PI * 0.488; // Prevent going beneath ground
+            controls.minDistance = 6;
+            controls.maxDistance = 105;
+
+            // Cancel automatic camera glide if user grabs controls manually
+            controls.addEventListener('start', () => {
+                cameraTransition.active = false;
+            });
+
+            // Build Procedural Assets & World
+            initMaterials();
+            buildSkyAndLighting();
+            buildAcropolisAndSerapeum();
+            buildPompeysPillar();
+            buildSphinxes();
+            initHotspots();
+
+            // Bind UI Event Listeners
+            setupUIEvents();
+
+            // Window Resize Handler
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function setupUIEvents() {
+            // Camera Preset Buttons
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    flyToPreset(btn.dataset.preset);
+                });
+            });
+
+            // Sunlight Time-of-Day Slider
+            const sunSlider = document.getElementById('sun-slider');
+            sunSlider.addEventListener('input', (e) => {
+                updateSunlightBySlider(parseFloat(e.target.value));
+            });
+
+            // Toggle Hotspots Button
+            const toggleHotspotsBtn = document.getElementById('toggle-hotspots-btn');
+            const hotspotBtnText = document.getElementById('hotspot-btn-text');
+            toggleHotspotsBtn.addEventListener('click', () => {
+                hotspotsVisible = !hotspotsVisible;
+                hotspotBtnText.textContent = hotspotsVisible ? 'Labels: ON' : 'Labels: OFF';
+                if (!hotspotsVisible) closeHotspotInfo();
+            });
+
+            // Close Info Modal Button
+            document.getElementById('close-info-btn').addEventListener('click', closeHotspotInfo);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+
+            // Smooth camera preset interpolation
+            if (cameraTransition.active) {
+                cameraTransition.progress += delta / cameraTransition.duration;
+                if (cameraTransition.progress >= 1) {
+                    cameraTransition.progress = 1;
+                    cameraTransition.active = false;
+                }
+                // Cubic ease-in-out
+                const t = cameraTransition.progress;
+                const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+                camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ease);
+                controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ease);
+            }
+
+            // Drift Mediterranean clouds gently across the sky
+            clouds.forEach(cloud => {
+                cloud.position.x += cloud.userData.speed * delta;
+                if (cloud.position.x > 105) {
+                    cloud.position.x = -105;
+                }
+            });
+
+            controls.update();
+            updateHotspotsProjection();
+            renderer.render(scene, camera);
+        }
+
+        // Start application once window is fully loaded
+        window.onload = function () {
+            init();
+            animate();
+        };
+    </script>
+</body>
+</html>

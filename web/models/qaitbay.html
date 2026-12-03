@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citadel of Qaitbay – 3D</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b2a3d;font-family:system-ui,Segoe UI,Arial,sans-serif;overflow:hidden}
+  #app{position:relative;width:100%;height:100%;min-height:420px}
+  canvas{display:block}
+  #panel{position:absolute;left:12px;top:12px;max-width:min(330px,calc(100% - 24px));color:#fff;background:rgba(10,30,45,.78);backdrop-filter:blur(6px);border-radius:12px;padding:14px 16px;box-sizing:border-box}
+  #panel h1{font-size:17px;margin:0 0 4px}
+  #panel p{font-size:13.5px;line-height:1.5;margin:6px 0 0;color:#e6eef3}
+  #btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #btns button{border:0;border-radius:999px;padding:6px 12px;font-size:12.5px;cursor:pointer;background:#d9b779;color:#2b1d07}
+  #btns button.on{background:#fff}
+  #hint{position:absolute;right:12px;bottom:10px;color:#cfe0ea;font-size:12px;background:rgba(10,30,45,.6);padding:5px 10px;border-radius:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="panel">
+    <h1 id="t">Citadel of Qaitbay, Alexandria</h1>
+    <p id="d">A 15th-century Mamluk sea fortress at the mouth of the Eastern Harbour. Drag to rotate, scroll to zoom, or pick a part below.</p>
+    <div id="btns"></div>
+  </div>
+  <div id="hint">Drag • Scroll • Right-drag to pan</div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const app = document.getElementById('app');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fb8d8);
+scene.fog = new THREE.Fog(0x8fb8d8, 160, 420);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+app.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI/2 - 0.03;
+controls.minDistance = 15; controls.maxDistance = 200;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+
+// lights
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0xb59b6a, 0.85));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.2);
+sun.position.set(60,90,70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:300});
+scene.add(sun);
+
+// ---------- textures ----------
+function stoneTexture(base, rows, seed){
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0,0,512,512);
+  let s = seed;
+  const rnd = () => (s = (s*16807)%2147483647)/2147483647;
+  const h = 512/rows;
+  for(let r=0;r<rows;r++){
+    let x = -rnd()*60;
+    while(x<512){
+      const w = 50+rnd()*60;
+      const l = 78+rnd()*10, hue = 34+rnd()*6;
+      g.fillStyle = `hsl(${hue},${38+rnd()*14}%,${l-10+rnd()*8}%)`;
+      g.fillRect(x+1.5,r*h+1.5,w-3,h-3);
+      x += w;
+    }
+  }
+  g.strokeStyle='rgba(90,65,30,.35)'; g.lineWidth=2;
+  for(let r=0;r<=rows;r++){g.beginPath();g.moveTo(0,r*h);g.lineTo(512,r*h);g.stroke();}
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+function stoneMat(rx, ry, seed=7){
+  const t = stoneTexture('#d8b985', 14, seed).clone();
+  t.repeat.set(rx, ry); t.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({map:t, roughness:.95});
+}
+const sand = new THREE.MeshStandardMaterial({color:0xd9bd8a, roughness:1});
+const dark = new THREE.MeshStandardMaterial({color:0x2a1d12, roughness:1});
+const capMat = new THREE.MeshStandardMaterial({color:0xe3c995, roughness:.95});
+
+const root = new THREE.Group(); scene.add(root);
+
+function box(w,h,d,x,y,z,mat,parent=root){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+
+// crenellation merlons along a straight line
+function merlonsLine(x1,z1,x2,z2,y,size=1.1,gap=1.1){
+  const len = Math.hypot(x2-x1,z2-z1);
+  const n = Math.floor(len/(size+gap));
+  const ang = Math.atan2(z2-z1,x2-x1);
+  const step = len/n;
+  for(let i=0;i<=n;i++){
+    const t = i*step;
+    const m = box(size, size*1.5, size*0.9, x1+Math.cos(ang)*t, y+size*.75, z1+Math.sin(ang)*t, capMat);
+    m.rotation.y = -ang;
+  }
+}
+function merlonsRing(cx,cz,r,y,size=1.0){
+  const n = Math.max(8, Math.round(2*Math.PI*r/(size*2.1)));
+  for(let i=0;i<n;i++){
+    const a = i/n*Math.PI*2;
+    const m = box(size, size*1.5, size*.8, cx+Math.cos(a)*r, y+size*.75, cz+Math.sin(a)*r, capMat);
+    m.rotation.y = -a + Math.PI/2;
+  }
+}
+
+// round tower with corbel ring + merlons
+function tower(cx,cz,r,h,seed){
+  const mat = stoneMat(Math.round(r*1.4), Math.round(h/3.2), seed);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.07,h,32), mat);
+  body.position.set(cx,h/2,cz); body.castShadow = body.receiveShadow = true; root.add(body);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(r*1.2,r*1.28,h*.07,32), capMat);
+  foot.position.set(cx,h*.035,cz); foot.castShadow = true; root.add(foot);
+  // machicolation ring
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(r*1.18,r*1.0,h*.1,32), capMat);
+  ring.position.set(cx,h-h*.1,cz); ring.castShadow = true; root.add(ring);
+  for(let i=0;i<16;i++){
+    const a = i/16*Math.PI*2;
+    box(.55,h*.09,.7, cx+Math.cos(a)*r*1.02, h-h*.15, cz+Math.sin(a)*r*1.02, dark).rotation.y=-a+Math.PI/2;
+  }
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(r*1.18,r*1.18,.4,32), capMat);
+  top.position.set(cx,h+.2,cz); root.add(top);
+  merlonsRing(cx,cz,r*1.12,h+.4,Math.max(.7,r*.28));
+  // arrow slits
+  for(let k=0;k<4;k++){
+    const a = k*Math.PI/2+Math.PI/4;
+    box(.18,1.3,.3, cx+Math.cos(a)*r*1.0, h*.55, cz+Math.sin(a)*r*1.0, dark).rotation.y=-a+Math.PI/2;
+  }
+}
+
+// arch shape plane (pointed/round dark opening)
+function archShape(w,h){
+  const s = new THREE.Shape();
+  s.moveTo(-w/2,0); s.lineTo(-w/2,h-w/2);
+  s.absarc(0,h-w/2,w/2,Math.PI,0,true);
+  s.lineTo(w/2,0); s.lineTo(-w/2,0);
+  return s;
+}
+function archOpening(w,h,x,y,z,ry=0,mat=dark,depth=.4){
+  const g = new THREE.ExtrudeGeometry(archShape(w,h),{depth,bevelEnabled:false});
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x,y,z); m.rotation.y = ry; root.add(m); return m;
+}
+
+// ================== SEA ==================
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(900,900,60,60),
+  new THREE.MeshStandardMaterial({color:0x1b6f8e, roughness:.35, metalness:.1, flatShading:true}));
+sea.rotation.x = -Math.PI/2; sea.position.y = -.2; sea.receiveShadow = true; scene.add(sea);
+const seaBase = sea.geometry.attributes.position.array.slice();
+
+// ================== ISLAND / BREAKWATER ==================
+const islandMat = new THREE.MeshStandardMaterial({color:0xcdb892, roughness:1});
+box(86,1.4,86,0,.2,0,islandMat);
+// tetrapod-like breakwater blocks
+let sd = 11; const rnd = () => (sd = (sd*16807)%2147483647)/2147483647;
+const blockMat = new THREE.MeshStandardMaterial({color:0xb9a98c, roughness:1});
+const blockGeo = new THREE.BoxGeometry(1,1,1);
+const blocks = new THREE.InstancedMesh(blockGeo, blockMat, 900);
+const dummy = new THREE.Object3D();
+let bi = 0;
+for(let i=0;i<900;i++){
+  const side = Math.floor(rnd()*4), u = (rnd()-.5)*96, off = 43+rnd()*9;
+  let x,z;
+  if(side===0){x=u;z=off}else if(side===1){x=u;z=-off}else if(side===2){x=off;z=u}else{x=-off;z=u}
+  const s = 1.6+rnd()*2.2;
+  dummy.position.set(x, -.3+rnd()*1.1, z);
+  dummy.rotation.set(rnd()*3,rnd()*3,rnd()*3);
+  dummy.scale.set(s,s,s); dummy.updateMatrix();
+  blocks.setMatrixAt(bi++, dummy.matrix);
+}
+blocks.castShadow = blocks.receiveShadow = true; root.add(blocks);
+
+// ================== OUTER WALL ==================
+const W = 36, wallH = 5, wallT = 2.4;
+const wallMatX = stoneMat(10,1.6,3), wallMatZ = stoneMat(10,1.6,5);
+box(W*2,wallH,wallT,0,wallH/2+.9,-W,wallMatX);
+box(W*2,wallH,wallT,0,wallH/2+.9, W,wallMatX);
+box(wallT,wallH,W*2,-W,wallH/2+.9,0,wallMatZ);
+box(wallT,wallH,W*2, W,wallH/2+.9,0,wallMatZ);
+const wy = wallH+.9;
+merlonsLine(-W,-W,W,-W,wy); merlonsLine(-W,W,W,W,wy);
+merlonsLine(-W,-W,-W,W,wy); merlonsLine(W,-W,W,W,wy);
+// outer corner bastions
+[[-W,-W],[W,-W],[-W,W],[W,W]].forEach(([x,z],i)=>tower(x,z,3.6,7.5,20+i));
+// wall gate (front, +z)
+archOpening(5,5.5,-2.5,.9,W+1.15,0);
+box(8,.6,.8,0,wy+.3,W+1.2,capMat);
+
+// ================== KEEP ==================
+const K = 11;          // half width
+const keepH = 15;
+const keepMat = stoneMat(9,5,9);
+const keep = box(K*2,keepH,K*2,0,keepH/2+.9,0,keepMat);
+// plinth
+box(K*2+1.4,1.2,K*2+1.4,0,1.5,0,capMat);
+// parapet merlons on keep roof
+const ky = keepH+.9;
+merlonsLine(-K,-K,K,-K,ky,1.2,1.0); merlonsLine(-K,K,K,K,ky,1.2,1.0);
+merlonsLine(-K,-K,-K,K,ky,1.2,1.0); merlonsLine(K,-K,K,K,ky,1.2,1.0);
+
+// four corner towers
+[[-K,-K],[K,-K],[-K,K],[K,K]].forEach(([x,z],i)=>tower(x,z,3.0,keepH+.9+1.2,40+i));
+
+// central raised block (second level, with twin arched windows)
+const topW = 9, topH = 5.5;
+box(topW,topH,topW,0,ky+topH/2,0,stoneMat(5,2,13));
+const ty = ky+topH;
+merlonsLine(-topW/2,-topW/2,topW/2,-topW/2,ty,1.1,1.0);
+merlonsLine(-topW/2, topW/2,topW/2, topW/2,ty,1.1,1.0);
+merlonsLine(-topW/2,-topW/2,-topW/2,topW/2,ty,1.1,1.0);
+merlonsLine( topW/2,-topW/2, topW/2,topW/2,ty,1.1,1.0);
+// twin windows on all sides of upper block
+[[0,topW/2,0],[0,-topW/2,Math.PI],[topW/2,0,Math.PI/2],[-topW/2,0,-Math.PI/2]].forEach(([x,z,ry])=>{
+  const dx = Math.cos(ry), dz = -Math.sin(ry);
+  [-1.1,1.1].forEach(o=>{
+    const m = archOpening(1.5,3.6,0,0,0,ry,dark,.3);
+    m.position.set(x + dx*o, ky+1.3, z + dz*o);
+    // push slightly outward
+    m.position.x += Math.sin(ry)*0; 
+    const out = new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)).multiplyScalar(-0.0);
+    m.position.add(out);
+  });
+});
+// small flag tower flag pole
+const poleTop = ty+1.5;
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,9,8), new THREE.MeshStandardMaterial({color:0x444444}));
+pole.position.set(0,poleTop+3.2,0); root.add(pole);
+// flag (red/white/black)
+const flag = new THREE.Group();
+[[0xce1126],[0xffffff],[0x111111]].forEach(([c],i)=>{
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(4.2,.9,12,1), new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:.8}));
+  f.position.set(2.2,-i*.9,0); flag.add(f);
+});
+flag.position.set(.1,poleTop+6.8,0); root.add(flag);
+
+// machicolation boxes under the parapet on keep faces
+function machicolations(face){
+  const n = 6;
+  for(let i=0;i<n;i++){
+    const u = -K+3.2+i*((2*K-6.4)/(n-1));
+    const [x,z,ry] = face==='f'?[u,K+.55,0]:face==='b'?[u,-K-.55,Math.PI]:face==='r'?[K+.55,u,Math.PI/2]:[-K-.55,u,-Math.PI/2];
+    const m = box(1.8,2.6,1.1,x,keepH-.9,z,capMat); m.rotation.y = ry;
+    const slot = box(.5,1.2,.2,x,keepH-1.4,z,dark); slot.rotation.y=ry;
+    slot.position.x += Math.sin(ry)*.6; slot.position.z += Math.cos(ry)*.6;
+  }
+}
+['f','b','r','l'].forEach(machicolations);
+
+// keep gate (front, +z) with decorative arch frame
+box(5.4,7.6,.5,0,4.7,K+.3,capMat);
+archOpening(3.2,5.6,-1.6,.9+.4,K+.55,0,dark,.3);
+// narrow windows on keep faces
+function slits(face){
+  for(let i=0;i<6;i++){
+    const u = -K+2.5+i*3.4;
+    const y = 6.5+(i%2)*3.2;
+    const [x,z,ry] = face==='f'?[u,K+.02,0]:face==='b'?[u,-K-.02,Math.PI]:face==='r'?[K+.02,u,Math.PI/2]:[-K-.02,u,-Math.PI/2];
+    if(face==='f' && Math.abs(u)<3.2) continue;
+    const m = box(.28,1.4,.3,x,y,z,dark); m.rotation.y = ry;
+    m.position.x += Math.sin(ry)*.1; m.position.z += Math.cos(ry)*.1;
+  }
+}
+['f','b','r','l'].forEach(slits);
+// arched windows lower
+[[-6,K],[6,K]].forEach(([x,z])=>archOpening(1,2,x-.5,4.2,z+.05,0,dark,.2));
+
+// ================== INNER COURT FEATURES ==================
+const garden = box(14,.15,10,-18,1.05,14,new THREE.MeshStandardMaterial({color:0x4d8f3e,roughness:1}));
+// courtyard paving
+box(70,.12,70,0,1.0,0,new THREE.MeshStandardMaterial({color:0xe3d1ac,roughness:1}));
+// cannons
+const cMat = new THREE.MeshStandardMaterial({color:0x202225,metalness:.5,roughness:.5});
+[[-8,18,.35],[8,18,-.35],[-18,-6,Math.PI/2],[18,6,Math.PI/2+.2]].forEach(([x,z,ry])=>{
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(.38,.55,4,14), cMat);
+  c.rotation.z = Math.PI/2; c.rotation.y = ry;
+  const gr = new THREE.Group(); gr.add(c); gr.position.set(x,1.8,z); gr.rotation.y = ry; root.add(gr);
+  c.rotation.set(0,0,Math.PI/2);
+});
+
+// ================== BOATS ==================
+const boats = [];
+const hullMats = [0xffffff,0x2a6ebd,0xd94b3a,0xf1c232,0x2fa37a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.6}));
+for(let i=0;i<70;i++){
+  const a = rnd()*Math.PI*2, r = 75+rnd()*95;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if(z<-50 && Math.abs(x)<60) continue;
+  const g = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.6,.7,4.4), hullMats[i%hullMats.length]);
+  hull.castShadow = true; g.add(hull);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,1.3), new THREE.MeshStandardMaterial({color:0xf3f3f3}));
+  cab.position.set(0,.6,-.4); g.add(cab);
+  g.position.set(x,.1,z); g.rotation.y = rnd()*6.28;
+  scene.add(g); boats.push({g,ph:rnd()*6});
+}
+
+// ================== PHAROS GHOST (the old lighthouse) ==================
+const ghost = new THREE.Group();
+const ghMat = new THREE.MeshBasicMaterial({color:0xfff2b0, transparent:true, opacity:.28, depthWrite:false});
+const g1 = new THREE.Mesh(new THREE.BoxGeometry(7,22,7), ghMat);
+const g2 = new THREE.Mesh(new THREE.CylinderGeometry(2.8,3.4,18,8), ghMat);
+const g3 = new THREE.Mesh(new THREE.CylinderGeometry(1.2,2.2,10,12), ghMat);
+const g4 = new THREE.Mesh(new THREE.SphereGeometry(1.4,12,12), new THREE.MeshBasicMaterial({color:0xffe48a,transparent:true,opacity:.6}));
+g1.position.y = 11; g2.position.y = 31; g3.position.y = 45; g4.position.y = 51.5;
+ghost.add(g1,g2,g3,g4);
+ghost.position.set(0,0,0); ghost.visible = false; root.add(ghost);
+// move ghost to the keep position slightly behind
+ghost.position.set(0,0,-0);
+ghost.scale.setScalar(1.2);
+
+// ================== HOTSPOTS ==================
+const spots = {
+  overview:{label:'Overview', t:'Citadel of Qaitbay', d:'Built in 1477–1479 by the Mamluk Sultan al-Ashraf Sayf al-Din Qaitbay to guard Alexandria’s harbour. Today it houses a maritime museum.', pos:[70,48,85], look:[0,6,0]},
+  gate:{label:'Main gate', t:'The Keep’s gate', d:'The main entrance of the square keep sits inside a decorated pointed-arch frame. Narrow arrow slits show it was built to defend, not to welcome.', pos:[0,10,48], look:[0,6,11]},
+  towers:{label:'Corner towers', t:'Round corner towers', d:'Four round towers anchor the keep. Their projecting corbelled rings (machicolations) let defenders drop stones and fire on attackers at the wall base.', pos:[38,26,34], look:[11,12,11]},
+  upper:{label:'Upper block', t:'Central upper level', d:'The raised central block with twin arched windows rises above the parapet. It also carries the flagpole and, traditionally, a small mosque.', pos:[22,32,28], look:[0,18,0]},
+  walls:{label:'Outer walls', t:'Outer walls & breakwater', d:'The keep is ringed by a courtyard wall with corner bastions and a rocky breakwater that protected the fort from waves and from naval attack.', pos:[-80,40,70], look:[-20,3,10]},
+  pharos:{label:'Pharos ghost', t:'Site of the Pharos', d:'The fort stands on the site of the ancient Pharos lighthouse, a Wonder of the Ancient World. Earthquakes brought it down in the 14th century, and its stones were reused in the citadel. The glowing shape is a rough, illustrative silhouette.', pos:[85,40,40], look:[0,25,0], ghost:true}
+};
+const btns = document.getElementById('btns');
+let target = null, active = 'overview';
+function go(k){
+  const s = spots[k]; active = k;
+  document.getElementById('t').textContent = s.t;
+  document.getElementById('d').textContent = s.d;
+  ghost.visible = !!s.ghost;
+  controls.autoRotate = k==='overview';
+  target = {pos:new THREE.Vector3(...s.pos), look:new THREE.Vector3(...s.look)};
+  [...btns.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+}
+Object.entries(spots).forEach(([k,s])=>{
+  const b = document.createElement('button'); b.textContent = s.label; b.dataset.k = k;
+  b.onclick = ()=>go(k); btns.appendChild(b);
+});
+camera.position.set(70,48,85); controls.target.set(0,6,0);
+go('overview');
+renderer.domElement.addEventListener('pointerdown',()=>{target=null; controls.autoRotate=false;});
+
+function resize(){
+  const w = app.clientWidth, h = app.clientHeight;
+  renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize); resize();
+
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if(target){
+    camera.position.lerp(target.pos,.045);
+    controls.target.lerp(target.look,.06);
+    if(camera.position.distanceTo(target.pos)<.5) target = null;
+  }
+  controls.update();
+  // waves
+  const p = sea.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x = seaBase[i*3], y = seaBase[i*3+1];
+    p.array[i*3+2] = Math.sin(x*.05+t*.8)*.35 + Math.cos(y*.06+t*.6)*.3;
+  }
+  p.needsUpdate = true;
+  boats.forEach(b=>{ b.g.position.y = .1+Math.sin(t*1.2+b.ph)*.18; b.g.rotation.z = Math.sin(t+b.ph)*.04; });
+  flag.children.forEach((f,i)=>{
+    const pos = f.geometry.attributes.position;
+    for(let j=0;j<pos.count;j++){
+      const x = pos.getX(j);
+      pos.setZ(j, Math.sin(x*1.2 - t*4 + i*.3)*.18*(x+2.1)/4.2);
+    }
+    pos.needsUpdate = true;
+  });
+  if(ghost.visible) ghMat.opacity = .22+Math.sin(t*2)*.07;
+  renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>

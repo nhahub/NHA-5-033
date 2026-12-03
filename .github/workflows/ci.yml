@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Rebuild and validate the dataset
+        run: |
+          python scripts/build_dataset.py
+          python scripts/build_i18n.py
+
+      - name: Compile Python
+        run: python -m compileall -q app scripts tests
+
+      - name: Run tests
+        run: python -m pytest

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library of Alexandria – 3D reconstruction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f6ecd6;--gold:#d2a64a;--panel:rgba(38,26,14,.86);--clay:#8a3b1f;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1d10;font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%}
+#hd{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:min(390px,calc(100% - 32px));background:var(--panel);padding:12px 16px;border-left:3px solid var(--gold)}
+#hd h1{margin:0;font-size:24px;line-height:1.1;font-weight:700}
+#hd p{margin:6px 0 0;font-size:16px;line-height:1.35;opacity:.92}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;background:var(--panel);padding:6px;max-width:calc(100% - 20px)}
+button{font:700 17px 'Cormorant Garamond',Georgia,serif;color:var(--ink);background:transparent;border:1px solid transparent;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--clay);border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#hint{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);font-size:15px;max-width:230px;background:var(--panel);padding:6px 10px;opacity:.88}
+@media(max-width:620px){#hint{display:none}button{padding:8px 9px;font-size:15px}}
+</style></head><body>
+<div id="hd"><h1>Library of Alexandria</h1><p id="d"></p></div>
+<div id="hint">Conjectural reconstruction after artists’ illustrations. Drag to orbit, scroll to zoom.</div>
+<div id="tabs" role="group" aria-label="Choose view"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const T=THREE,renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(renderer.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,700),ctl=new T.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;let G=null;
+const M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o||{}));
+const cream=M(0xe9dcbc),sand=M(0xd9c597),gold=M(0xc9a24b,{metalness:.7,roughness:.35}),wood=M(0x3b2314,{roughness:.6}),marble=M(0xeee8da,{roughness:.35}),tile=M(0xa8532e),bronze=M(0x4a3522,{metalness:.6,roughness:.45}),dark=M(0x2a1d12);
+function box(w,h,d,x,y,z,m,p){const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
+function cyl(rt,rb,h,x,y,z,m,p,s=20){const b=new T.Mesh(new T.CylinderGeometry(rt,rb,h,s),m);b.position.set(x,y,z);p.add(b);return b}
+function plane(w,h,x,y,z,ry,m,p){const b=new T.Mesh(new T.PlaneGeometry(w,h),m);b.position.set(x,y,z);b.rotation.y=ry;p.add(b);return b}
+function tex(fn,w=256,h=256,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
+function arch(w,h,dp,m){const s=new T.Shape(),a=w/2,k=h-a;s.moveTo(-a,0);s.lineTo(-a,k);s.absarc(0,k,a,Math.PI,0,true);s.lineTo(a,0);s.lineTo(-a,0);return new T.Mesh(new T.ExtrudeGeometry(s,{depth:dp,bevelEnabled:false}),m)}
+function person(x,z,col,p,s=1,y=0){const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(s);cyl(.3,.5,1.5,0,.75,0,M(col),g,10);cyl(.34,.34,.5,0,1.2,0,M(0xe8e0cc),g,10).scale.set(1,1,.6);const h=new T.Mesh(new T.SphereGeometry(.22,10,8),M(0xc99a72));h.position.y=1.75;g.add(h);p.add(g);return g}
+function bust(x,z,p,ry=0){const g=new T.Group();g.position.set(x,0,z);box(.7,1.3,.7,0,.65,0,marble,g);cyl(.26,.36,.4,0,1.5,0,marble,g,10);const h=new T.Mesh(new T.SphereGeometry(.22,10,8),marble);h.position.y=1.95;g.add(h);p.add(g)}
+function statue(x,y,z,s,p){const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(s);box(1,.8,1,0,.4,0,marble,g);cyl(.3,.45,2,0,1.8,0,marble,g,10);const h=new T.Mesh(new T.SphereGeometry(.28,10,8),marble);h.position.y=3.1;g.add(h);box(.15,1,.15,.45,2.3,0,marble,g).rotation.z=-.5;p.add(g)}
+function bookcase(w,h,cols,rows,p){const g=new T.Group();box(w,h,.15,0,h/2,-.3,wood,g);for(let i=0;i<=rows;i++)box(w,.08,.7,0,i*h/rows,0,wood,g);for(let i=0;i<=cols;i++)box(.08,h,.7,-w/2+i*w/cols,h/2,0,wood,g);box(w+.2,.2,.8,0,h,0,wood,g);
+const sg=new T.CylinderGeometry(.17,.17,.5,10);sg.rotateX(Math.PI/2);const im=new T.InstancedMesh(sg,M(0xd9bf84),cols*rows*2),d=new T.Object3D();let n=0;
+for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)for(let k=0;k<2;k++){d.position.set(-w/2+(c+.28+.44*k)*w/cols,(r+.5)*h/rows,.02);d.updateMatrix();im.setMatrixAt(n++,d.matrix)}g.add(im);p.add(g);return g}
+function chain(x,y,z,p,lamp){const g=new T.Group();g.position.set(x,y,z);cyl(.02,.02,3,0,1.5,0,gold,g,4);const l=new T.Mesh(new T.SphereGeometry(.35,12,10),M(0xffe3a0,{emissive:0xffc860,emissiveIntensity:1}));l.scale.y=1.4;g.add(l);const pl=new T.PointLight(0xffd9a0,.7,22);g.add(pl);p.add(g)}
+
+function exterior(){const g=new T.Group();scene.background=new T.Color(0xd8cdb4);scene.fog=new T.Fog(0xd8cdb4,140,420);
+const hg=tex((c,w,h)=>{c.fillStyle='#d3bb8a';c.fillRect(0,0,w,h);c.fillStyle='#8a6d3f';for(let y=14;y<h;y+=22)for(let x=10;x<w;x+=18){if((x*y)%5<3)c.fillRect(x,y,6,9)}},256,256,1,1);
+const hm=M(0xffffff,{map:hg}),sm=M(0xc9b07a);
+const gr=new T.Mesh(new T.PlaneGeometry(900,900),M(0xcdb98c));gr.rotation.x=-Math.PI/2;g.add(gr);
+for(let i=0;i<7;i++)box(260,3*(i+1),14,0,1.5*(i+1),-44-i*13,sm,g);box(120,52,50,60,26,-170,M(0xb59765),g);box(80,8,50,60,56,-170,M(0xa88a5a),g);
+box(76,3,36,0,1.5,5,M(0xe4d7b6),g);
+function pylon(x,z,w,h,d){const geo=new T.BoxGeometry(w,h,d);geo.translate(0,h/2,0);const p=geo.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>h/2){p.setX(i,p.getX(i)*.84);p.setZ(i,p.getZ(i)*.84)}geo.computeVertexNormals();const m=new T.Mesh(geo,hm);m.position.set(x,0,z);g.add(m);box(w*.9,.5,d*.9,x,h+.2,z,gold,g)}
+function colossus(x,z,ry){const s=new T.Group();s.position.set(x,0,z);s.rotation.y=ry;box(2.8,1.4,3.2,0,.7,0,sm,s);box(1.8,2.8,1.3,0,2.8,-.4,sm,s);box(1,1,1,0,4.7,-.4,sm,s);box(1.3,.5,1.3,0,5.4,-.4,M(0x7b5b34),s);g.add(s)}
+for(const s of[-1,1]){pylon(s*9,26,7,17,5);pylon(s*21,26,7,13,5);box(30,7,3,s*(36+9),3.5,24,hm,g);box(4,5,2,s*15,2.5,24,hm,g);colossus(s*9,33,0)}
+for(let i=0;i<10;i++)box(8.4,.3*(i+1),1.1,0,.15*(i+1),33-i*1.1,M(0xe6dcc0),g);
+for(let i=0;i<3;i++)box(28-i*1.6,.6,18-i*1.6,0,3.3+i*.6,-2,marble,g);
+box(22,.3,16,0,4.1,-2,marble,g);
+for(let i=0;i<8;i++)cyl(.55,.62,7,-10.5+i*3,7.6,6.5,cream,g,16);
+for(const s of[-1,1])for(let k=1;k<=5;k++)cyl(.55,.62,7,s*10.5,7.6,6.5-k*3,cream,g,16);
+box(15,7,15,0,7.6,-3.5,M(0xe3d6b8),g);box(22.6,1.3,17.6,0,11.7,-2.5,cream,g);
+const sh=new T.Shape();sh.moveTo(-11.8,0);sh.lineTo(11.8,0);sh.lineTo(0,3.4);sh.lineTo(-11.8,0);const gb=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:17.6,bevelEnabled:false}),tile);gb.position.set(0,12.35,-11.3);g.add(gb);
+const tp=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false}),M(0xf2e8cf));tp.scale.set(.82,.7,1);tp.position.set(0,12.45,6.2);g.add(tp);
+for(const s of[-1,1]){box(12,7,22,s*21,6.5,-2,M(0xe8dcc0),g);box(13,.8,23,s*21,10.3,-2,gold,g);for(let i=0;i<4;i++)for(const z of[9.2,-13.2])box(2,3.5,.3,s*21+(i-1.5)*3,6.5,z,dark,g);const rf=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:23,bevelEnabled:false}),tile);rf.scale.set(.58,1.3,1);rf.rotation.y=Math.PI/2;rf.position.set(s*21-.2+(s>0?0:0),10.7,-13.5);g.add(rf)}
+box(10,6,14,-34,6,-18,cream,g);cyl(8,8,7,-34,6.5,-18,cream,g,32);const dm=new T.Mesh(new T.SphereGeometry(8.2,32,16,0,6.283,0,1.5708),M(0xe0d2ae,{roughness:.6}));dm.position.set(-34,10,-18);g.add(dm);cyl(.3,.3,2,-34,18.6,-18,gold,g,6);
+cyl(5.2,5.8,6,-36,3,16,M(0x9a8a6e),g,24);const rc=new T.Mesh(new T.ConeGeometry(6.2,3.2,24),tile);rc.position.set(-36,7.6,16);g.add(rc);
+const og=new T.BoxGeometry(2.4,32,2.4);og.translate(0,16,0);const op=og.attributes.position;for(let i=0;i<op.count;i++)if(op.getY(i)>16){op.setX(i,op.getX(i)*.55);op.setZ(i,op.getZ(i)*.55)}const ob=new T.Mesh(og,M(0xd6c391));ob.position.set(-46,0,-34);g.add(ob);const oc=new T.Mesh(new T.ConeGeometry(1.2,2.4,4),gold);oc.position.set(-46,33.2,-34);g.add(oc);
+for(let i=0;i<14;i++)for(const s of[-1,1]){const t=new T.Mesh(new T.ConeGeometry(.9,5,8),M(0x2e5a30));t.position.set(s*(4.5+(i%2)*2.2),5.6,18-i*1.6);g.add(t)}
+for(let i=0;i<5;i++)box(14,2,10,40+i*5,1,50-i*12,M(0xe6d9ba),g);
+g.add(new T.HemisphereLight(0xfff1d6,0x9a8458,.95));const sn=new T.DirectionalLight(0xfff0d0,.9);sn.position.set(-60,70,70);g.add(sn);
+cam.position.set(30,24,92);ctl.target.set(0,6,0);ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxDistance=300;return g}
+
+function rotunda(){const g=new T.Group();scene.background=new T.Color(0xcfe0ea);scene.fog=null;
+const R=11;const wl=new T.Mesh(new T.CylinderGeometry(R,R,15,48,1,true),M(0xe6d6ae,{side:T.BackSide}));wl.position.y=7.5;g.add(wl);
+const fl=new T.Mesh(new T.CircleGeometry(R,64),M(0xffffff,{roughness:.2,metalness:.1,map:tex((c,w,h)=>{c.fillStyle='#d9c690';c.fillRect(0,0,w,h);for(let i=0;i<5;i++){c.strokeStyle=i%2?'#7b4a2a':'#b8902f';c.lineWidth=10;c.beginPath();c.arc(w/2,h/2,w*(.08+i*.09),0,6.283);c.stroke()}},512,512)}));fl.rotation.x=-Math.PI/2;fl.position.y=.01;g.add(fl);
+for(const y of[7.5,14.7]){const t=new T.Mesh(new T.TorusGeometry(R-.05,.18,8,64),gold);t.rotation.x=Math.PI/2;t.position.y=y;g.add(t)}
+for(let i=0;i<12;i++){const a=i/12*6.283,s=Math.sin(a),c=Math.cos(a),b=a+.2618;
+cyl(.5,.55,7,s*8,3.5,c*8,cream,g,16);box(1.3,.4,1.3,s*8,7.2,c*8,gold,g);
+const bc=bookcase(4.6,6.4,5,6,g);bc.position.set(Math.sin(b)*10.3,0,Math.cos(b)*10.3);bc.rotation.y=b+Math.PI;
+bust(Math.sin(b)*6.2,Math.cos(b)*6.2,g);
+const w=box(1.2,2.4,.2,s*10.8,11,c*10.8,M(0xbcd6ea,{emissive:0x8fb5d6,emissiveIntensity:.8}),g);w.rotation.y=a+Math.PI;
+statue(s*9.6,7.5,c*9.6,.9,g)}
+const ent=new T.Mesh(new T.CylinderGeometry(8.5,8.5,.8,48,1,true),M(0xe9dcbc,{side:T.DoubleSide}));ent.position.y=7.5;g.add(ent);
+person(-3,2,0x3d7a68,g);person(-1.6,2.2,0xe8e0cc,g);person(3.5,-1,0x8a3b1f,g);person(2,4,0xe8e0cc,g);
+g.add(new T.HemisphereLight(0xfff3dc,0x8a6a40,.85));const p=new T.PointLight(0xffe0a8,.8,30);p.position.set(0,6,0);g.add(p);
+cam.position.set(0,2.4,9.6);ctl.target.set(0,4.5,-5);ctl.autoRotate=false;ctl.maxDistance=13;return g}
+
+function greathall(){const g=new T.Group();scene.background=new T.Color(0x2b2118);scene.fog=null;
+const L=42,W=14;const wm=M(0xd9d0bb);
+for(const s of[-1,1])plane(L,8,s*W/2,4,0,-s*Math.PI/2,wm,g);
+plane(W,8,0,4,-L/2,0,wm,g);plane(W,8,0,4,L/2,Math.PI,wm,g);
+const fl=new T.Mesh(new T.PlaneGeometry(W,L),M(0xffffff,{roughness:.2,metalness:.1,map:tex((c,w,h)=>{c.fillStyle='#cfc4aa';c.fillRect(0,0,w,h);c.fillStyle='#a89c80';c.fillRect(0,0,w/2,h/2);c.fillRect(w/2,h/2,w/2,h/2)},128,128,5,16)}));fl.rotation.x=-Math.PI/2;g.add(fl);
+const vt=new T.Mesh(new T.CylinderGeometry(7,7,L,40,1,true,Math.PI/2,Math.PI),M(0xffffff,{side:T.BackSide,map:tex((c,w,h)=>{c.fillStyle='#d8c9a2';c.fillRect(0,0,w,h);c.strokeStyle='#9c8450';c.lineWidth=3;for(let i=0;i<=4;i++){c.strokeRect(i*w/4,0,w/4,h)}for(let j=0;j<=4;j++)c.strokeRect(0,j*h/4,w,h/4)},256,256,2,14)}));vt.rotation.x=Math.PI/2;vt.position.y=8;g.add(vt);
+for(let i=0;i<3;i++)box(1.9,.15,4,0,14.9,-4-i*8,M(0xfff6d8,{emissive:0xffe9a8,emissiveIntensity:1.4}),g);
+for(const s of[-1,1]){box(.7,.7,L,s*6.8,8,0,cream,g);box(.8,.2,L,s*6.8,8.45,0,gold,g);
+for(let z=-18;z<=18;z+=6){box(.7,8,.9,s*6.75,4,z,cream,g);box(.9,.5,1.1,s*6.7,7.7,z,gold,g)}
+for(let z=-15;z<=15;z+=6){const a=arch(2.6,5.6,.3,dark);a.rotation.y=-s*Math.PI/2;a.position.set(s*(7-.3*0)+(s>0?0:0)-s*.3,0,z);g.add(a);statue(s*6.2,0,z,.9,g)}}
+box(2.4,.3,30,-5.8,4.4,-4,marble,g);
+for(let z=-18;z<=10;z+=1.1){cyl(.07,.07,.9,-4.8,4.95,z,marble,g,6)}box(.2,.15,28.5,-4.8,5.45,-4,marble,g);
+for(let z=-17;z<=9;z+=5.2)cyl(.22,.22,4.3,-4.9,2.15,z,cream,g,10);
+for(let i=0;i<5;i++){const b=bookcase(4.2,3.6,5,4,g);b.position.set(-6.6,0,-17+i*5.3);b.rotation.y=Math.PI/2}
+const gw=arch(4,6,.5,M(0xfff0c8,{emissive:0xffd890,emissiveIntensity:1.1}));gw.position.set(0,0,-L/2);g.add(gw);
+for(let i=0;i<3;i++){const z=-6-i*7,x=i%2?3:-2.5;box(2.6,.12,1.2,x,.95,z,wood,g);for(const dx of[-1.1,1.1])box(.12,.95,.12,x+dx,.48,z,wood,g);cyl(.1,.1,.6,x+.3,1.1,z,M(0xd9bf84),g,8).rotation.z=1.57;person(x-1.8,z+.5,[0x8a3b1f,0x3d6a7a,0xe8e0cc][i],g);person(x+1.6,z-.4,[0xe8e0cc,0x8a5a2a,0x6a3d6a][i],g)}
+const ar=new T.Group();ar.position.set(5,1.9,-3);for(let i=0;i<3;i++){const t=new T.Mesh(new T.TorusGeometry(.5+i*.15,.03,6,32),gold);t.rotation.set(i*1.0,i*.7,0);ar.add(t)}cyl(.05,.05,1.9,0,-.95,0,gold,ar,6);g.add(ar);
+statue(-4.2,0,13,2.4,g);statue(0,0,-1,2,g);
+chain(-1,11.5,-2,g);chain(0,10,8,g);
+g.add(new T.HemisphereLight(0xffeccc,0x4a3a2a,.8));const sp=new T.PointLight(0xffe2a8,1.2,36);sp.position.set(0,11,-12);g.add(sp);
+cam.position.set(2,2.8,19.5);ctl.target.set(0,5,-8);ctl.autoRotate=false;ctl.maxDistance=26;return g}
+
+const V={ext:['Exterior','Temenos on the hillside: Egyptian pylons with seated colossi, stairs to a columned temple, domed hall, obelisk and the cliff behind.',exterior],rot:['Reading rotunda','Circular hall with a colonnade, scroll pigeonholes ringing the wall, busts of scholars and an open upper tier.',rotunda],hall:['Great hall','Barrel-vaulted hall with coffered ceiling and skylights, a gallery over scroll shelves, niche statues, tables and an armillary sphere.',greathall]};
+const tabs=document.getElementById('tabs');
+function show(k){if(G)scene.remove(G);G=V[k][2]();scene.add(G);ctl.update();document.getElementById('d').textContent=V[k][1];[...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+for(const k in V){const b=document.createElement('button');b.textContent=V[k][0];b.dataset.k=k;b.onclick=()=>show(k);tabs.appendChild(b)}
+function rs(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();show('ext');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)ctl.autoRotate=false;
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+</script></body></html>

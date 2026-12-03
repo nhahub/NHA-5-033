@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سراديب كوم الشقافة – ثلاثي الأبعاد</title>
+<style>
+:root{--ink:#fff6e6;--panel:rgba(40,28,16,.8);--line:rgba(255,225,170,.35);--gold:#ffd98a;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#fff6e6;--panel:rgba(40,28,16,.8)}}
+:root[data-theme="dark"]{--ink:#fff6e6;--panel:rgba(40,28,16,.8)}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd0ee;color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",serif}
+canvas{display:block;touch-action:none}
+#title{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,62vw);pointer-events:none;text-shadow:0 1px 8px rgba(30,15,0,.9)}
+#title h1{margin:0;font-size:clamp(20px,4.5vw,30px)}#title p{margin:4px 0 0;font-size:14px;line-height:1.5}
+#ctl{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px))}
+#info{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.7;backdrop-filter:blur(6px)}
+#info h2{margin:0 0 4px;font-size:17px;color:var(--gold)}#info p{margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;flex:none;backdrop-filter:blur(6px)}
+button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="title"><h1>سراديب كوم الشقافة</h1><p>اسحب للدوران، وكبّر بالعجلة أو بإصبعين. اختر مكانًا من الأسفل لتدخله.</p></div>
+<div id="ctl"><button id="cut">إظهار المقطع تحت الأرض</button></div>
+<div id="info"><h2 id="it"></h2><p id="ix"></p></div>
+<div id="bar"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x9fd0ee);S.fog=new THREE.Fog(0x9fd0ee,90,240);
+const C=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.05,400);C.position.set(22,16,30);
+const O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;O.minDistance=.1;O.maxDistance=120;O.maxPolarAngle=Math.PI*.98;O.target.set(-3,-4,0);
+S.add(new THREE.HemisphereLight(0xdfeeff,0x9a8460,.55));
+const sun=new THREE.DirectionalLight(0xfff0d0,1.1);sun.position.set(30,60,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,near:1,far:160});sun.shadow.bias=-.0008;S.add(sun);
+
+// textures
+function tex(red){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#c9b385';x.fillRect(0,0,256,256);
+ for(let i=0;i<500;i++){x.fillStyle=`hsla(38,${25+Math.random()*15}%,${50+Math.random()*25}%,.35)`;x.fillRect(Math.random()*256,Math.random()*256,10+Math.random()*30,4+Math.random()*10)}
+ x.strokeStyle='rgba(90,70,40,.35)';for(let y=0;y<256;y+=32){x.beginPath();x.moveTo(0,y);x.lineTo(256,y);x.stroke()}
+ if(red){x.fillStyle='#9a3b2a';[30,36,150,156,220,226].forEach(y=>x.fillRect(0,y,256,4));for(let k=0;k<8;k++){x.fillRect(k*32+14,60,4,70)}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const DS=THREE.DoubleSide,Mat=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:1,side:DS},o));
+const stone=Mat({map:tex(false)}),redM=Mat({map:tex(true)}),pale=Mat({color:0xe3d6b6}),dark=Mat({color:0x140e08}),
+ water=Mat({color:0x2a7a8a,transparent:true,opacity:.7,roughness:.2});
+function cv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));return Mat({map:new THREE.CanvasTexture(c),transparent:true})}
+const anubis=cv(128,256,x=>{x.fillStyle='#6b4a2a';x.strokeStyle='#3a2410';x.lineWidth=3;
+ const p=a=>{x.beginPath();a.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill();x.stroke()};
+ p([[50,95],[78,95],[84,150],[44,150]]);p([[54,150],[72,150],[72,235],[54,235]]);p([[40,150],[88,150],[96,185],[32,185]]);
+ p([[52,70],[76,70],[84,42],[96,36],[96,50],[80,95]]);p([[52,70],[44,18],[56,30],[62,10],[68,32],[80,16],[76,70]]);
+ x.beginPath();x.moveTo(104,30);x.lineTo(104,235);x.stroke();x.beginPath();x.arc(24,130,18,0,6.3);x.fill();x.stroke()});
+const disc=cv(512,128,x=>{x.fillStyle='#b8862e';x.strokeStyle='#5a3a10';x.lineWidth=3;
+ for(const s of[-1,1])for(let k=0;k<5;k++){x.beginPath();x.moveTo(256+s*34,64);x.quadraticCurveTo(256+s*130,10+k*18,256+s*(230-k*10),30+k*18);x.quadraticCurveTo(256+s*130,50+k*18,256+s*34,70+k*5);x.fill();x.stroke()}
+ x.fillStyle='#d9462a';x.beginPath();x.arc(256,64,30,0,6.3);x.fill();x.stroke()});
+
+const mk=(g,m,p=[0,0,0],r,par=S)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);par.add(o);return o};
+const Bg=(x,y,z)=>new THREE.BoxGeometry(x,y,z),Cg=(a,b,h,s=16,o=false,t0,t1)=>new THREE.CylinderGeometry(a,b,h,s,1,o,t0,t1);
+const T=.4,box=(cx,cy,cz,sx,sy,sz,m=stone)=>mk(Bg(sx,sy,sz),m,[cx,cy,cz]);
+function wall(ax,pos,y0,y1,a0,a1,d){const P=(b0,b1,c0,c1)=>{if(b1-b0<.01||c1-c0<.01)return;const am=(b0+b1)/2,ym=(c0+c1)/2;ax=='x'?box(pos,ym,am,T,c1-c0,b1-b0):box(am,ym,pos,b1-b0,c1-c0,T)};
+ if(!d){P(a0,a1,y0,y1);return}P(a0,d[0],y0,y1);P(d[1],a1,y0,y1);P(d[0],d[1],y0,d[2]);P(d[0],d[1],d[3],y1)}
+function room(x0,x1,y0,y1,z0,z1,D={}){const cx=(x0+x1)/2,cz=(z0+z1)/2;box(cx,y0-T/2,cz,x1-x0+2*T,T,z1-z0+2*T);if(!D.noceil)box(cx,y1+T/2,cz,x1-x0+2*T,T,z1-z0+2*T);
+ wall('x',x0,y0,y1,z0,z1,D.nx);wall('x',x1,y0,y1,z0,z1,D.px);wall('z',z0,y0,y1,x0,x1,D.nz);wall('z',z1,y0,y1,x0,x1,D.pz)}
+
+// surface
+const gs=new THREE.Shape();gs.absarc(0,0,90,0,6.2832,false);const hp=new THREE.Path();hp.absarc(-9,0,3.3,0,6.2832,true);gs.holes.push(hp);
+const gg=new THREE.ShapeGeometry(gs,48);gg.rotateX(-Math.PI/2);
+const gmat=Mat({color:0xd8c59a,transparent:true});const ground=mk(gg,gmat);
+mk(Cg(3.5,3.5,.7,28,true),stone,[-9,.35,0]);
+[[30,-26,10],[-34,-22,8],[40,18,9]].forEach(([x,z,s])=>{const m=mk(new THREE.SphereGeometry(s,16,10),gmat.clone(),[x,-s*.55,z]);m.scale.y=.5;m.material.opacity=1});
+const sh=new THREE.InstancedMesh(Bg(.28,.08,.2),Mat({}),260),dm=new THREE.Object3D(),pc=[0xb9623a,0xc97a4a,0x9a4a2a,0xd9a070];
+for(let i=0;i<260;i++){const a=Math.random()*6.28,r=6+Math.random()*28;dm.position.set(-9+Math.cos(a)*r,.04,Math.sin(a)*r);dm.rotation.set(Math.random()*.3,Math.random()*6,Math.random()*.3);dm.updateMatrix();sh.setMatrixAt(i,dm.matrix);sh.setColorAt(i,new THREE.Color(pc[i%4]))}
+S.add(sh);
+const rock=new THREE.LineSegments(new THREE.EdgesGeometry(Bg(46,24,34)),new THREE.LineBasicMaterial({color:0xffe0a0,transparent:true,opacity:.6}));rock.position.set(4,-12,0);rock.visible=false;S.add(rock);
+
+// spiral shaft (centre x=-9)
+const CX=-9,NS=62,DA=.21;
+mk(Cg(3.2,3.2,10,32,true,Math.PI/2+.4,2*Math.PI-.8),stone,[CX,-5,0]);
+mk(new THREE.CircleGeometry(3.2,32),stone,[CX,-10.02,0],[-Math.PI/2,0,0]);
+for(let i=0;i<NS;i++){const th=Math.PI/2-(NS-i)*DA,r=2.6;mk(Bg(1.2,.3,.9),stone,[CX+r*Math.sin(th),-i*.16-.31,r*Math.cos(th)],[0,th-Math.PI/2,0])}
+room(-5.8,-4.5,-10,-7.4,-1.4,1.4,{nx:[-1.4,1.4,-10,-7.4],px:[-1.4,1.4,-10,-7.4]});
+
+// rotunda
+for(let k=0;k<4;k++)mk(Cg(4.5,4.5,3.6,20,true,k*Math.PI/2+.32,Math.PI/2-.64),redM,[0,-8.2,0]);
+mk(new THREE.RingGeometry(1.1,4.6,32),stone,[0,-10.005,0],[-Math.PI/2,0,0]);
+const dome=mk(new THREE.SphereGeometry(4.5,24,10,0,6.2832,0,Math.PI/2),stone,[0,-6.4,0]);dome.scale.y=.55;
+for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3,g=new THREE.Group();g.position.set(Math.sin(a)*3.6,-10,Math.cos(a)*3.6);S.add(g);
+ mk(Cg(.32,.36,3,12),stone,[0,1.5,0],0,g);mk(Cg(.5,.32,.4,12),pale,[0,3.1,0],0,g)}
+mk(Cg(1.1,1.1,5.8,20,true),stone,[0,-12.9,0]);
+
+// triclinium
+room(-4.5,4.5,-10,-6.8,4.5,13,{nz:[-1.4,1.4,-10,-7.4]});
+box(-3.7,-9.75,9,1.2,.5,6.2,pale);box(3.7,-9.75,9,1.2,.5,6.2,pale);box(0,-9.75,12.2,6.2,.5,1.2,pale);mk(Cg(.9,.9,.45,20),pale,[0,-9.78,9]);
+
+// loculi corridor
+room(-1.4,1.4,-10,-7.4,-18,-4.5,{pz:[-1.4,1.4,-10,-7.4]});
+for(const s of[-1,1])for(let r=0;r<3;r++)for(let k=0;k<8;k++)mk(new THREE.PlaneGeometry(.9,.45),dark,[s*1.19,-9.3+r*.75,-6.2-k*1.4],[0,-s*Math.PI/2,0]);
+
+// descent + main tomb
+room(4.5,9,-13,-7,-1.4,1.4,{nx:[-1.4,1.4,-10,-7.4],px:[-1.4,1.4,-13,-9.6]});
+for(let i=0;i<14;i++){const top=-10-(i+1)*3/14,h=top+13;box(4.5+(i+.5)*4.5/14,-13+h/2,0,4.5/14,h,2.8)}
+room(9,14,-13,-8.4,-3.2,3.2,{nx:[-1.4,1.4,-13,-9.6],px:[-2.2,2.2,-13,-10.2]});
+for(const z of[-1.1,1.1]){mk(Cg(.3,.34,2.9,14),stone,[13.8,-11.55,z]);mk(Cg(.55,.3,.7,14),pale,[13.8,-9.75,z]);mk(Cg(.58,.58,.1,14),pale,[13.8,-9.35,z])}
+box(13.8,-9.7,0,.6,.5,4.8,pale);box(13.8,-8.9,0,.6,.5,3.2,pale);
+mk(new THREE.PlaneGeometry(3.4,.85),disc,[13.45,-9.7,0],[0,-Math.PI/2,0]);
+for(const z of[-2.7,2.7])mk(new THREE.PlaneGeometry(.95,1.9),anubis,[13.78,-11.4,z],[0,-Math.PI/2,0]);
+room(14,19.5,-13,-9.4,-3,3,{nx:[-2.2,2.2,-13,-10.2],pz:[14.8,18.7,-13,-10.4],nz:[14.8,18.7,-13,-10.4],px:[-1.9,1.9,-13,-10.4]});
+room(14.8,18.7,-13,-10.4,3,5.2,{});room(14.8,18.7,-13,-10.4,-5.2,-3,{});room(19.5,21.7,-13,-10.4,-1.9,1.9,{});
+[[16.75,4.1,0],[16.75,-4.1,0],[20.6,0,1]].forEach(([x,z,r])=>{const w=r?[1.2,1,2.4]:[2.4,1,1.2];box(x,-12.5,z,...w,pale);box(x,-11.9,z,w[0]+.2,.3,w[2]+.2,pale)});
+
+// flooded lower level
+room(-5,5,-19.2,-15.8,-5,5,{noceil:true});
+mk(new THREE.RingGeometry(1.1,7.2,32),stone,[0,-15.8,0],[-Math.PI/2,0,0]);
+mk(new THREE.PlaneGeometry(10,10),water,[0,-18,0],[-Math.PI/2,0,0]);
+
+// lights
+const LT=[[-9,-8,0],[-5,-8.6,0],[0,-7.6,0],[0,-8.2,9],[0,-8.6,-11],[6.7,-9,0],[11.5,-10.3,0],[16.7,-10.8,0],[0,-17,0]].map((p,i)=>{const l=new THREE.PointLight(i==8?0x6ab8d0:0xffb66a,1.5,i==2?16:13);l.position.set(...p);S.add(l);return l});
+S.traverse(o=>{if(o.isMesh&&o!==sh){o.receiveShadow=true;o.castShadow=o!==ground&&!o.geometry.type.startsWith('Plane')}});ground.castShadow=true;
+
+// views: [name,pos,look,interior,text]
+const V=[
+ ['من الخارج',[24,17,30],[-3,-3,0],0,'من فوق الأرض لا يظهر إلا فتحة دائرية (قطرها نحو 6 أمتار) وكوم من الشقف، ومنه جاء الاسم: «تل الشقاف». اكتُشفت المقبرة عام 1900 حين انهار سقف إحدى حجراتها أثناء استخراج الحجارة، وتُروى القصة الشهيرة عن حمار سقط في الفتحة.'],
+ ['مقطع تحت الأرض',[34,10,36],[5,-10,0],0,'ثلاثة طوابق منحوتة في الصخر على عمق نحو 35 مترًا، والأخير غمرته المياه الجوفية. الإطار الأصفر يحدد كتلة الصخر. اضغط الزر أعلى اليسار لإظهار أو إخفاء سطح الأرض.'],
+ ['السلم الحلزوني',[-9,-.3,2.6],[-9,-9,-.5],1,'سلم حلزوني حول فتحة مركزية، عمقه نحو 10 أمتار. كان المشيّعون ينزلون على الدرج، بينما يُدلّى المتوفى بالحبال في الفراغ الأوسط.'],
+ ['الروتوندا',[-3,-8.4,0],[4,-8.8,0],1,'قاعة دائرية يسندها ستة أعمدة، وتعلوها قبة وعلى جدرانها زخارف حمراء. في وسطها بئر يهبط إلى الطابق الغارق بالمياه.'],
+ ['قاعة المأدبة',[0,-8.5,5.4],[0,-9,12],1,'التريكلينيوم: قاعة طعام رومانية (نحو 9 × 8.5 م) بمصاطب على شكل حدوة، كان الأهل يقيمون فيها وليمة الدفن وذكرى الوفاة.'],
+ ['واجهة المقبرة الرئيسية',[10,-11.4,0],[14,-11,0],1,'واجهة تشبه المعبد منحوتة في الصخر: عمودان بتيجان على هيئة البردي، وكورنيش فوقه قرص الشمس المجنح. على جانبي المدخل نقش أنوبيس بزي جندي روماني.'],
+ ['حجرة الدفن',[15,-11.5,0],[20.6,-12,0],1,'حجرة بثلاث كوات فيها توابيت منحوتة. المزج بين الطراز المصري واليوناني والروماني هو أبرز ما يميز المقبرة (نحو القرن الثاني الميلادي).'],
+ ['ممر الكوات',[0,-8.6,-5.6],[0,-9,-15],1,'ممر على جانبيه صفوف من الكوات (لوكولي) لدفن الموتى، وبالقرب منه «قاعة كركلا» التي عُثر فيها على عظام بشر وخيل مختلطة.']
+];
+const bar=document.getElementById('bar'),btn=[];let fly=null;
+V.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>go(i);bar.appendChild(b);btn.push(b)});
+function go(i){const v=V[i];fly={t0:performance.now(),a:C.position.clone(),b:new THREE.Vector3(...v[1]),ta:O.target.clone(),tb:new THREE.Vector3(...v[2]),in:v[3]};
+ document.getElementById('it').textContent=v[0];document.getElementById('ix').textContent=v[4];btn.forEach((b,j)=>b.classList.toggle('on',j==i));
+ if(i==1&&!cutOn)setCut(true)}
+let cutOn=false;const cb=document.getElementById('cut');
+function setCut(on){cutOn=on;gmat.opacity=on?.14:1;gmat.depthWrite=!on;ground.castShadow=!on;rock.visible=on;cb.classList.toggle('on',on);cb.textContent=on?'إخفاء المقطع (إظهار السطح)':'إظهار المقطع تحت الأرض'}
+cb.onclick=()=>setCut(!cutOn);
+R.domElement.addEventListener('pointerdown',()=>{fly=null});
+go(0);
+(function loop(){const t=performance.now();
+ if(fly){let k=Math.min(1,(t-fly.t0)/1600);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;C.position.lerpVectors(fly.a,fly.b,k);O.target.lerpVectors(fly.ta,fly.tb,k);
+  if(k>=1){if(fly.in)O.target.copy(fly.b).add(fly.tb.clone().sub(fly.b).normalize().multiplyScalar(1.2));fly=null}}
+ LT.forEach((l,i)=>{l.intensity=(i==8?1:1.5)+Math.sin(t*.008+i*2)*.12*(i==8?0:1)});
+ O.update();R.render(S,C);requestAnimationFrame(loop)})();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>

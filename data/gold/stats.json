@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-01T13:06:50+00:00",
+  "counts": {
+    "eras": 5,
+    "landmarks": 20,
+    "people": 14,
+    "events": 22,
+    "pairs": 7,
+    "aiCandidates": 14
+  },
+  "byEra": {
+    "contemporary": 4,
+    "islamic": 2,
+    "modern": 3,
+    "ptolemaic": 7,
+    "roman": 4
+  },
+  "byStatus": {
+    "extant": 14,
+    "lost": 4,
+    "submerged": 2
+  },
+  "byModelType": {
+    "html": 16,
+    "procedural": 4
+  },
+  "aiEligible": 14,
+  "bbox": {
+    "lon_min": 29.75,
+    "lon_max": 30.1,
+    "lat_min": 31.1,
+    "lat_max": 31.32
+  },
+  "coordinateSystem": "WGS84 / EPSG:4326",
+  "sources": {
+    "records": 16,
+    "curatedLandmarks": 20,
+    "wikipediaLinks": 16
+  }
+}

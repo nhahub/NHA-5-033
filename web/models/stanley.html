@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stanley Bridge (كوبري ستانلي) — 3D Architectural Visualization</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #071324;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        #viewport {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: grab;
+        }
+        #viewport:active {
+            cursor: grabbing;
+        }
+        .hud-panel {
+            background: rgba(9, 20, 38, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+            border-radius: 16px;
+        }
+        .header-bar {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .title-card {
+            padding: 12px 16px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            max-width: 100%;
+        }
+        .subtitle {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #fcd34d;
+            display: block;
+        }
+        .title-en {
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 19px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+        .title-ar {
+            font-family: "Geeza Pro", "Traditional Arabic", Tahoma, serif;
+            font-size: 19px;
+            font-weight: 700;
+            color: #fde68a;
+            display: block;
+            text-align: right;
+        }
+        .spec-mini {
+            font-size: 10px;
+            color: #cbd5e1;
+            display: block;
+            text-align: right;
+            margin-top: 2px;
+        }
+        .controls-card {
+            padding: 8px;
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn {
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 11px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn.active {
+            background: #f59e0b;
+            color: #091326;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+        }
+        .btn-night {
+            border-color: rgba(251, 191, 36, 0.35);
+            color: #fde68a;
+        }
+        .divider {
+            width: 1px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.16);
+            margin: 0 2px;
+        }
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #94a3b8;
+        }
+        .dot.on {
+            background: #38bdf8;
+            box-shadow: 0 0 8px #38bdf8;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .preset-bar {
+            padding: 6px;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            max-width: 100%;
+            scrollbar-width: none;
+        }
+        .preset-bar::-webkit-scrollbar {
+            display: none;
+        }
+        .info-card {
+            position: fixed;
+            right: 14px;
+            bottom: 68px;
+            width: 340px;
+            max-width: calc(100vw - 28px);
+            padding: 16px;
+            z-index: 25;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .info-card.hidden {
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+        }
+        .info-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .badge {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 700;
+            color: #fcd34d;
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(251, 191, 36, 0.32);
+            padding: 2px 8px;
+            border-radius: 999px;
+            display: inline-block;
+        }
+        .info-title {
+            font-family: Georgia, serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 6px;
+        }
+        .info-desc {
+            font-size: 12.5px;
+            line-height: 1.52;
+            color: #e2e8f0;
+            margin-bottom: 10px;
+        }
+        .specs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            padding-top: 10px;
+        }
+        .spec-box {
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            padding: 6px 8px;
+        }
+        .spec-label {
+            font-size: 10px;
+            color: #94a3b8;
+            display: block;
+        }
+        .spec-val {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        .hint-pill {
+            position: fixed;
+            bottom: 66px;
+            left: 14px;
+            z-index: 15;
+            font-size: 11px;
+            color: rgba(248, 250, 252, 0.85);
+            background: rgba(9, 20, 38, 0.65);
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            pointer-events: none;
+        }
+        @media (max-width: 768px) {
+            .hint-pill { display: none; }
+            .title-en, .title-ar { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="viewport"></canvas>
+
+    <!-- Top Header HUD -->
+    <header class="header-bar">
+        <div class="hud-panel title-card">
+            <div>
+                <span class="subtitle">Stanley Bay, Alexandria • 2001</span>
+                <h1 class="title-en">Stanley Bridge</h1>
+            </div>
+            <div>
+                <span class="title-ar" dir="rtl">كوبري ستانلي</span>
+                <span class="spec-mini">400m Marine Viaduct</span>
+            </div>
+        </div>
+
+        <div class="hud-panel controls-card">
+            <button class="btn light-btn active" data-light="noon">Mediterranean Noon</button>
+            <button class="btn light-btn" data-light="sunset">Alexandria Sunset</button>
+            <button class="btn btn-night light-btn" data-light="night">✦ Golden Night</button>
+            <div class="divider"></div>
+            <button class="btn" id="btn-orbit"><span class="dot" id="orbit-dot"></span><span id="orbit-label">Auto-Orbit: OFF</span></button>
+            <button class="btn" id="btn-info">Info Card</button>
+        </div>
+    </header>
+
+    <!-- Architectural Info Card -->
+    <aside class="hud-panel info-card" id="info-card">
+        <div class="info-header">
+            <div>
+                <span class="badge" id="card-badge">Coastal Landmark</span>
+                <h2 class="info-title" id="card-title">Stanley Bridge & Towers</h2>
+            </div>
+            <button class="btn" id="btn-close-info" style="padding: 4px 9px;">✕</button>
+        </div>
+        <p class="info-desc" id="card-desc">
+            Inaugurated in 2001 across Alexandria's Stanley Bay, this 400-meter curved marine viaduct spans six haunched concrete arches flanked by four Neo-Islamic towers inspired by Montaza Palace, preserving the sandy beach cove below.
+        </p>
+        <div class="specs-grid" id="card-specs">
+            <div class="spec-box"><span class="spec-label">Length & Spans</span><span class="spec-val">400m • 6 Arches</span></div>
+            <div class="spec-box"><span class="spec-label">Gateway Towers</span><span class="spec-val">4 Montaza-Style</span></div>
+            <div class="spec-box"><span class="spec-label">Roadway Deck</span><span class="spec-val">4 Lanes + Walks</span></div>
+            <div class="spec-box"><span class="spec-label">Location</span><span class="spec-val">Stanley Cove, Alex</span></div>
+        </div>
+    </aside>
+
+    <!-- Controls Hint -->
+    <div class="hint-pill">Drag to Orbit • Scroll / Pinch to Zoom • Right-Drag to Pan</div>
+
+    <!-- Bottom Camera Viewpoints Bar -->
+    <nav class="bottom-nav">
+        <div class="hud-panel preset-bar">
+            <button class="btn preset-btn active" data-preset="panorama">Bay Panorama</button>
+            <button class="btn preset-btn" data-preset="gateway">Tower Gateway</button>
+            <button class="btn preset-btn" data-preset="beach">Beach Level</button>
+            <button class="btn preset-btn" data-preset="drive">Deck Drive</button>
+            <button class="btn preset-btn" data-preset="aerial">Aerial Overview</button>
+        </div>
+    </nav>
+
+    <script>
+        /**
+         * Self-Contained Zero-Dependency 3D Architectural Rendering Engine
+         * Renders Stanley Bridge (كوبري ستانلي) in Alexandria, Egypt at 60fps
+         * with full 3D perspective camera projection, directional & nocturnal floodlighting,
+         * painter's depth sorting, animated Mediterranean waves, moving traffic & headlights.
+         */
+        (function () {
+            const canvas = document.getElementById('viewport');
+            const ctx = canvas.getContext('2d');
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            function resize() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // ---------------------------------------------------------
+            // 1. 3D Vector & Camera State
+            // ---------------------------------------------------------
+            const V3 = {
+                add: (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }),
+                sub: (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }),
+                scale: (a, s) => ({ x: a.x * s, y: a.y * s, z: a.z * s }),
+                dot: (a, b) => a.x * b.x + a.y * b.y + a.z * b.z,
+                cross: (a, b) => ({
+                    x: a.y * b.z - a.z * b.y,
+                    y: a.z * b.x - a.x * b.z,
+                    z: a.x * b.y - a.y * b.x
+                }),
+                norm: (a) => {
+                    const l = Math.hypot(a.x, a.y, a.z) || 1;
+                    return { x: a.x / l, y: a.y / l, z: a.z / l };
+                },
+                lerp: (a, b, t) => ({
+                    x: a.x + (b.x - a.x) * t,
+                    y: a.y + (b.y - a.y) * t,
+                    z: a.z + (b.z - a.z) * t
+                })
+            };
+
+            const PRESETS = {
+                panorama: {
+                    yaw: 0.06, pitch: 0.21, dist: 128,
+                    target: { x: 0, y: 11, z: 6 },
+                    badge: 'Coastal Landmark',
+                    title: 'Stanley Bridge & Towers',
+                    desc: 'Inaugurated in 2001 across Alexandria\'s Stanley Bay, this 400-meter curved marine viaduct spans six haunched concrete arches flanked by four Neo-Islamic towers inspired by Montaza Palace.',
+                    specs: [
+                        ['Length & Spans', '400m • 6 Arches'],
+                        ['Gateway Towers', '4 Montaza-Style'],
+                        ['Roadway Deck', '4 Lanes + Walks'],
+                        ['Location', 'Stanley Cove, Alex']
+                    ]
+                },
+                gateway: {
+                    yaw: -1.18, pitch: 0.14, dist: 56,
+                    target: { x: -34, y: 14, z: 4 },
+                    badge: 'Neo-Islamic Architecture',
+                    title: 'Montaza-Inspired Towers',
+                    desc: 'Four cream-and-ochre limestone towers frame the Roshdy and Stanley approaches, detailed with pointed Islamic arch windows, amber stained glass, muqarnas cornices, crenellated parapets, and golden crescent finials.',
+                    specs: [
+                        ['Tower Height', '~23m above Sea'],
+                        ['Style', 'Montaza Neo-Islamic'],
+                        ['Finials', 'Terracotta & Crescent'],
+                        ['Night Lighting', 'Golden Floodlights']
+                    ]
+                },
+                beach: {
+                    yaw: -0.32, pitch: 0.07, dist: 64,
+                    target: { x: 2, y: 9, z: -2 },
+                    badge: 'Mediterranean Cove',
+                    title: 'Stanley Bay & Beach Cabanas',
+                    desc: 'Sheltered inside the natural horseshoe bay behind the bridge sits Stanley Beach—known for its golden sand, multi-tiered wooden beach cabins (chalets), colorful parasols, and tetrapod breakwaters.',
+                    specs: [
+                        ['Shoreline', 'Horseshoe Sand Cove'],
+                        ['Beachfront', 'Wooden Cabanas'],
+                        ['Protection', 'Stone Breakwaters'],
+                        ['Water', 'Turquoise Bay']
+                    ]
+                },
+                drive: {
+                    yaw: -1.48, pitch: 0.06, dist: 62,
+                    target: { x: 18, y: 11.5, z: 12 },
+                    badge: 'Marine Viaduct',
+                    title: '4-Lane Corniche Roadway',
+                    desc: 'Widening the Alexandria Corniche into a four-lane coastal boulevard, the bridge features a central median barrier, wide pedestrian promenades, carved stone balustrades, and classic cast-iron lantern lamps.',
+                    specs: [
+                        ['Deck Width', '21 Meters Total'],
+                        ['Traffic Lanes', '4 Divided Lanes'],
+                        ['Promenade', 'Twin Sidewalks'],
+                        ['Lighting', 'Heritage Lanterns']
+                    ]
+                },
+                aerial: {
+                    yaw: -0.58, pitch: 0.68, dist: 148,
+                    target: { x: 0, y: 5, z: -4 },
+                    badge: 'Urban & Marine Plan',
+                    title: 'Stanley Bay Aerial Overview',
+                    desc: 'From above, the seaward curve of Stanley Bridge preserves the entire sandy cove and beachfront cabanas while linking the palm-lined Alexandria Corniche between Roshdy and Gleem.',
+                    specs: [
+                        ['Alignment', 'Curved Seaward Bow'],
+                        ['Marine Piers', '5 Reinforced Piers'],
+                        ['Boulevard', 'Alexandria Corniche'],
+                        ['Opened', 'September 2001']
+                    ]
+                }
+            };
+
+            const cam = {
+                yaw: PRESETS.panorama.yaw,
+                pitch: PRESETS.panorama.pitch,
+                dist: PRESETS.panorama.dist,
+                target: { ...PRESETS.panorama.target },
+                fov: 540,
+                eye: { x: 0, y: 20, z: -100 },
+                right: { x: 1, y: 0, z: 0 },
+                up: { x: 0, y: 1, z: 0 },
+                forward: { x: 0, y: 0, z: 1 }
+            };
+
+            const camAnim = {
+                active: false,
+                t: 0,
+                dur: 1.1,
+                from: null,
+                to: null
+            };
+
+            let autoOrbit = false;
+            let lightMode = 'noon';
+
+            function updateCameraVectors() {
+                const cp = Math.cos(cam.pitch);
+                const sp = Math.sin(cam.pitch);
+                const cy = Math.cos(cam.yaw);
+                const sy = Math.sin(cam.yaw);
+
+                // Camera sits at offset from target looking toward target
+                const offset = {
+                    x: Math.sin(cam.yaw) * cp * cam.dist,
+                    y: sp * cam.dist,
+                    z: -Math.cos(cam.yaw) * cp * cam.dist
+                };
+                cam.eye = V3.add(cam.target, offset);
+                cam.forward = V3.norm(V3.sub(cam.target, cam.eye));
+                const worldUp = { x: 0, y: 1, z: 0 };
+                cam.right = V3.norm(V3.cross(cam.forward, worldUp));
+                cam.up = V3.cross(cam.right, cam.forward);
+            }
+
+            function projectPoint(p) {
+                const rel = V3.sub(p, cam.eye);
+                const z = V3.dot(rel, cam.forward);
+                if (z <= 0.8) return null;
+                const x = V3.dot(rel, cam.right);
+                const y = V3.dot(rel, cam.up);
+                const scale = (cam.fov * (Math.min(width, height) / 720)) / z;
+                return {
+                    sx: width * 0.5 + x * scale,
+                    sy: height * 0.5 - y * scale,
+                    z: z,
+                    scale: scale
+                };
+            }
+
+            // ---------------------------------------------------------
+            // 2. Parametric Stanley Bridge Curve (6 Spans, 400m)
+            // ---------------------------------------------------------
+            const HALF_SPAN = 84;
+            function getBridgePos(u) {
+                const x = (u - 0.5) * (HALF_SPAN * 2);
+                const z = Math.sin(u * Math.PI) * 24.0 - 6.0;
+                const y = 7.4 + Math.sin(u * Math.PI) * 3.1;
+                return { x, y, z };
+            }
+
+            function getBridgeFrame(u) {
+                const eps = 0.001;
+                const p = getBridgePos(u);
+                const p0 = getBridgePos(Math.max(0, u - eps));
+                const p1 = getBridgePos(Math.min(1, u + eps));
+                const tangent = V3.norm(V3.sub(p1, p0));
+                const up = { x: 0, y: 1, z: 0 };
+                const right = V3.norm(V3.cross(tangent, up));
+                return { pos: p, tangent, right, up };
+            }
+
+            // ---------------------------------------------------------
+            // 3. Lighting & Color Shading Helpers
+            // ---------------------------------------------------------
+            const THEMES = {
+                noon: {
+                    skyTop: '#0369a1',
+                    skyMid: '#38bdf8',
+                    skyHorizon: '#bae6fd',
+                    sunDir: V3.norm({ x: -0.45, y: 0.78, z: -0.42 }),
+                    sunColor: [255, 250, 238],
+                    ambient: 0.44,
+                    waterDeep: [8, 126, 164],
+                    waterShallow: [20, 184, 166],
+                    isNight: false
+                },
+                sunset: {
+                    skyTop: '#1e1b4b',
+                    skyMid: '#be185d',
+                    skyHorizon: '#fdba74',
+                    sunDir: V3.norm({ x: -0.82, y: 0.28, z: 0.5 }),
+                    sunColor: [255, 168, 108],
+                    ambient: 0.36,
+                    waterDeep: [15, 64, 96],
+                    waterShallow: [180, 83, 9],
+                    isNight: false
+                },
+                night: {
+                    skyTop: '#020617',
+                    skyMid: '#0f172a',
+                    skyHorizon: '#1e293b',
+                    sunDir: V3.norm({ x: 0.35, y: 0.65, z: -0.65 }),
+                    sunColor: [148, 185, 255],
+                    ambient: 0.24,
+                    waterDeep: [5, 18, 36],
+                    waterShallow: [14, 42, 68],
+                    isNight: true
+                }
+            };
+
+            function shadeRGB(baseRGB, normal, glow = 0) {
+                const th = THEMES[lightMode];
+                const ndotl = Math.max(0, V3.dot(normal, th.sunDir));
+                const lightFactor = th.ambient + ndotl * (1.0 - th.ambient) + glow;
+                const r = Math.min(255, Math.round(baseRGB[0] * lightFactor * (th.sunColor[0] / 255)));
+                const g = Math.min(255, Math.round(baseRGB[1] * lightFactor * (th.sunColor[1] / 255)));
+                const b = Math.min(255, Math.round(baseRGB[2] * lightFactor * (th.sunColor[2] / 255)));
+                return `rgb(${r},${g},${b})`;
+            }
+
+            // ---------------------------------------------------------
+            // 4. Static Architectural Mesh Generator (Quads with Normals)
+            // ---------------------------------------------------------
+            const staticQuads = [];
+            const towerTops = [];
+            const lampHeads = [];
+
+            function addQuad(p0, p1, p2, p3, rgb, options = {}) {
+                const e1 = V3.sub(p1, p0);
+                const e2 = V3.sub(p2, p0);
+                const normal = V3.norm(V3.cross(e1, e2));
+                const center = {
+                    x: (p0.x + p1.x + p2.x + p3.x) * 0.25,
+                    y: (p0.y + p1.y + p2.y + p3.y) * 0.25,
+                    z: (p0.z + p1.z + p2.z + p3.z) * 0.25
+                };
+                staticQuads.push({
+                    pts: [p0, p1, p2, p3],
+                    center,
+                    normal,
+                    rgb,
+                    stroke: options.stroke || null,
+                    nightGlow: options.nightGlow || 0,
+                    emissiveNight: options.emissiveNight || null,
+                    doubleSided: options.doubleSided !== false
+                });
+            }
+
+            function addBox(cx, cy, cz, sx, sy, sz, yaw, rgb, options = {}) {
+                const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+                const c = Math.cos(yaw), s = Math.sin(yaw);
+                const xform = (lx, ly, lz) => ({
+                    x: cx + lx * c + lz * s,
+                    y: cy + ly,
+                    z: cz - lx * s + lz * c
+                });
+
+                const v000 = xform(-hx, -hy, -hz);
+                const v100 = xform(hx, -hy, -hz);
+                const v110 = xform(hx, hy, -hz);
+                const v010 = xform(-hx, hy, -hz);
+                const v001 = xform(-hx, -hy, hz);
+                const v101 = xform(hx, -hy, hz);
+                const v111 = xform(hx, hy, hz);
+                const v011 = xform(-hx, hy, hz);
+
+                // Top & Bottom
+                addQuad(v010, v110, v111, v011, rgb, options);
+                if (!options.skipBottom) addQuad(v001, v101, v100, v000, rgb, options);
+                // Front, Back, Left, Right
+                addQuad(v001, v101, v111, v011, rgb, options);
+                addQuad(v100, v000, v010, v110, rgb, options);
+                addQuad(v000, v001, v011, v010, rgb, options);
+                addQuad(v101, v100, v110, v111, rgb, options);
+            }
+
+            function addPyramid(cx, baseY, cz, baseW, height, yaw, rgb, options = {}) {
+                const hw = baseW * 0.5;
+                const c = Math.cos(yaw), s = Math.sin(yaw);
+                const xform = (lx, ly, lz) => ({
+                    x: cx + lx * c + lz * s,
+                    y: baseY + ly,
+                    z: cz - lx * s + lz * c
+                });
+                const b0 = xform(-hw, 0, -hw);
+                const b1 = xform(hw, 0, -hw);
+                const b2 = xform(hw, 0, hw);
+                const b3 = xform(-hw, 0, hw);
+                const apex = { x: cx, y: baseY + height, z: cz };
+
+                addQuad(b0, b1, apex, apex, rgb, options);
+                addQuad(b1, b2, apex, apex, rgb, options);
+                addQuad(b2, b3, apex, apex, rgb, options);
+                addQuad(b3, b0, apex, apex, rgb, options);
+            }
+
+            function buildAllArchitecture() {
+                staticQuads.length = 0;
+                towerTops.length = 0;
+                lampHeads.length = 0;
+
+                const CREAM_STONE = [238, 223, 196];
+                const OCHRE_TRIM = [208, 168, 112];
+                const CONCRETE_LIGHT = [220, 210, 192];
+                const CONCRETE_SHADOW = [182, 172, 155];
+                const ASPHALT = [56, 62, 72];
+                const SIDEWALK = [228, 218, 200];
+                const TERRACOTTA = [186, 94, 58];
+                const SAND_GOLD = [232, 206, 156];
+                const CABIN_WALL = [245, 238, 226];
+                const CABIN_BLUE = [34, 116, 165];
+                const PALM_GREEN = [48, 112, 54];
+                const PALM_TRUNK = [115, 86, 58];
+
+                // A. Horseshoe Stanley Bay Sandy Beach & Corniche Seawall
+                const beachSegs = 28;
+                for (let i = 0; i < beachSegs; i++) {
+                    const t0 = i / beachSegs;
+                    const t1 = (i + 1) / beachSegs;
+                    const a0 = -Math.PI * 0.86 + t0 * Math.PI * 0.72;
+                    const a1 = -Math.PI * 0.86 + t1 * Math.PI * 0.72;
+
+                    const innerR0X = Math.cos(a0) * 56, innerR0Z = Math.sin(a0) * 28 - 4;
+                    const innerR1X = Math.cos(a1) * 56, innerR1Z = Math.sin(a1) * 28 - 4;
+                    const outerR0X = Math.cos(a0) * 78, outerR0Z = Math.sin(a0) * 44 - 6;
+                    const outerR1X = Math.cos(a1) * 78, outerR1Z = Math.sin(a1) * 44 - 6;
+
+                    // Golden Beach Sand Slope
+                    addQuad(
+                        { x: innerR0X, y: 0.2, z: innerR0Z },
+                        { x: innerR1X, y: 0.2, z: innerR1Z },
+                        { x: outerR1X, y: 1.5, z: outerR1Z },
+                        { x: outerR0X, y: 1.5, z: outerR0Z },
+                        SAND_GOLD
+                    );
+
+                    // Elevated Alexandria Corniche Retaining Seawall
+                    const wallTopY = 4.2;
+                    addQuad(
+                        { x: outerR0X, y: 1.3, z: outerR0Z },
+                        { x: outerR1X, y: 1.3, z: outerR1Z },
+                        { x: outerR1X, y: wallTopY, z: outerR1Z },
+                        { x: outerR0X, y: wallTopY, z: outerR0Z },
+                        CREAM_STONE,
+                        { stroke: 'rgba(120,100,75,0.22)' }
+                    );
+
+                    // Corniche Promenade Deck behind wall
+                    const backR0X = Math.cos(a0) * 118, backR0Z = Math.sin(a0) * 72 - 12;
+                    const backR1X = Math.cos(a1) * 118, backR1Z = Math.sin(a1) * 72 - 12;
+                    addQuad(
+                        { x: outerR0X, y: wallTopY, z: outerR0Z },
+                        { x: outerR1X, y: wallTopY, z: outerR1Z },
+                        { x: backR1X, y: wallTopY, z: backR1Z },
+                        { x: backR0X, y: wallTopY, z: backR0Z },
+                        SIDEWALK
+                    );
+                }
+
+                // Classic Wooden Stanley Beach Cabanas & Colorful Parasols
+                const umbrellaPalette = [
+                    [239, 68, 68], [59, 130, 246], [245, 158, 11], [16, 185, 129], [236, 72, 153]
+                ];
+                for (let c = 0; c < 15; c++) {
+                    const t = (c + 0.5) / 15;
+                    const ang = -Math.PI * 0.80 + t * Math.PI * 0.60;
+                    const cx = Math.cos(ang) * 67;
+                    const cz = Math.sin(ang) * 35 - 5;
+                    const yaw = Math.atan2(-cx, 12 - cz);
+
+                    addBox(cx, 2.3, cz, 4.0, 2.4, 3.0, yaw, CABIN_WALL, { stroke: 'rgba(100,90,80,0.25)' });
+                    addBox(cx, 3.65, cz, 4.4, 0.3, 3.4, yaw, CABIN_BLUE);
+
+                    // Beach umbrella in front of cabin
+                    const ux = Math.cos(ang) * 59;
+                    const uz = Math.sin(ang) * 30 - 4;
+                    addBox(ux, 1.5, uz, 0.14, 2.0, 0.14, 0, CABIN_WALL);
+                    addPyramid(ux, 2.35, uz, 2.5, 0.65, yaw, umbrellaPalette[c % umbrellaPalette.length]);
+                }
+
+                // Mediterranean Date Palms & Coastal Buildings along Corniche
+                for (let p = 0; p < 12; p++) {
+                    const t = (p + 0.5) / 12;
+                    const ang = -Math.PI * 0.82 + t * Math.PI * 0.64;
+                    const px = Math.cos(ang) * 81;
+                    const pz = Math.sin(ang) * 46 - 6;
+                    addBox(px, 6.8, pz, 0.35, 5.2, 0.35, 0, PALM_TRUNK);
+                    addPyramid(px, 9.2, pz, 3.4, 1.1, 0.4, PALM_GREEN);
+                    addPyramid(px, 9.7, pz, 2.6, 1.3, 1.1, PALM_GREEN);
+                }
+
+                for (let b = 0; b < 9; b++) {
+                    const t = (b + 0.5) / 9;
+                    const ang = -Math.PI * 0.80 + t * Math.PI * 0.60;
+                    const bx = Math.cos(ang) * 102;
+                    const bz = Math.sin(ang) * 60 - 10;
+                    const bh = 15 + (b % 3) * 5;
+                    const yaw = Math.atan2(-bx, 10 - bz);
+                    addBox(bx, 4.2 + bh * 0.5, bz, 12, bh, 9, yaw, b % 2 === 0 ? CREAM_STONE : OCHRE_TRIM, {
+                        stroke: 'rgba(90,75,55,0.2)'
+                    });
+                }
+
+                // Rocky Tetrapod Breakwaters at East & West Headlands
+                [-76, 76].forEach(hx => {
+                    for (let r = 0; r < 6; r++) {
+                        addBox(hx + (r - 2.5) * 2.6, 0.8, 12 - r * 2.8, 2.8, 1.8, 2.6, r * 0.7, [120, 118, 112]);
+                    }
+                });
+
+                // B. 6-Span Haunched Prestressed Concrete Bridge Viaduct
+                const numSpans = 6;
+                const segs = 72; // 12 segments per span
+                const roadW = 10.4;
+                const walkW = 1.65;
+                const deckW = roadW + walkW * 2;
+
+                for (let i = 0; i < segs; i++) {
+                    const u0 = i / segs;
+                    const u1 = (i + 1) / segs;
+                    const f0 = getBridgeFrame(u0);
+                    const f1 = getBridgeFrame(u1);
+
+                    // Haunched soffit arch depth (thicker over piers, sleek at mid-span)
+                    const s0 = (u0 * numSpans) % 1;
+                    const s1 = (u1 * numSpans) % 1;
+                    const d0 = 3.2 - Math.sin(s0 * Math.PI) * 2.05;
+                    const d1 = 3.2 - Math.sin(s1 * Math.PI) * 2.05;
+
+                    const hw = deckW * 0.5;
+                    const bw = roadW * 0.42;
+
+                    const tL0 = V3.add(f0.pos, V3.scale(f0.right, -hw));
+                    const tR0 = V3.add(f0.pos, V3.scale(f0.right, hw));
+                    const tL1 = V3.add(f1.pos, V3.scale(f1.right, -hw));
+                    const tR1 = V3.add(f1.pos, V3.scale(f1.right, hw));
+
+                    const bL0 = V3.add(V3.add(f0.pos, V3.scale(f0.right, -bw)), { x: 0, y: -d0, z: 0 });
+                    const bR0 = V3.add(V3.add(f0.pos, V3.scale(f0.right, bw)), { x: 0, y: -d0, z: 0 });
+                    const bL1 = V3.add(V3.add(f1.pos, V3.scale(f1.right, -bw)), { x: 0, y: -d1, z: 0 });
+                    const bR1 = V3.add(V3.add(f1.pos, V3.scale(f1.right, bw)), { x: 0, y: -d1, z: 0 });
+
+                    // Box-Girder Side Walls & Underside Soffit
+                    addQuad(tL0, tL1, bL1, bL0, CONCRETE_LIGHT, { stroke: 'rgba(110,100,85,0.16)' });
+                    addQuad(tR1, tR0, bR0, bR1, CONCRETE_LIGHT, { stroke: 'rgba(110,100,85,0.16)' });
+                    addQuad(bL0, bL1, bR1, bR0, CONCRETE_SHADOW);
+
+                    // Asphalt 4-Lane Roadway Surface
+                    const rL0 = V3.add(f0.pos, V3.scale(f0.right, -roadW * 0.5));
+                    const rR0 = V3.add(f0.pos, V3.scale(f0.right, roadW * 0.5));
+                    const rL1 = V3.add(f1.pos, V3.scale(f1.right, -roadW * 0.5));
+                    const rR1 = V3.add(f1.pos, V3.scale(f1.right, roadW * 0.5));
+                    addQuad(rL0, rR0, rR1, rL1, ASPHALT);
+
+                    // Center Yellow Double Median Line
+                    const m0 = V3.add(f0.pos, { x: 0, y: 0.06, z: 0 });
+                    const m1 = V3.add(f1.pos, { x: 0, y: 0.06, z: 0 });
+                    addQuad(
+                        V3.add(m0, V3.scale(f0.right, -0.22)),
+                        V3.add(m0, V3.scale(f0.right, 0.22)),
+                        V3.add(m1, V3.scale(f1.right, 0.22)),
+                        V3.add(m1, V3.scale(f1.right, -0.22)),
+                        [234, 179, 8]
+                    );
+
+                    // Left & Right Pedestrian Sidewalks + Stone Balustrade Parapets
+                    addQuad(tL0, rL0, rL1, tL1, SIDEWALK);
+                    addQuad(rR0, tR0, tR1, rR1, SIDEWALK);
+
+                    const railH = { x: 0, y: 0.92, z: 0 };
+                    addQuad(tL0, tL1, V3.add(tL1, railH), V3.add(tL0, railH), CREAM_STONE, {
+                        stroke: 'rgba(130,115,95,0.35)'
+                    });
+                    addQuad(tR1, tR0, V3.add(tR0, railH), V3.add(tR1, railH), CREAM_STONE, {
+                        stroke: 'rgba(130,115,95,0.35)'
+                    });
+
+                    // Classic Cast-Iron Street Lamps along both sides of deck
+                    if (i % 6 === 3) {
+                        const fMid = getBridgeFrame((u0 + u1) * 0.5);
+                        [-1, 1].forEach(side => {
+                            const lp = V3.add(fMid.pos, V3.scale(fMid.right, side * (hw - 0.35)));
+                            addBox(lp.x, lp.y + 1.8, lp.z, 0.16, 2.8, 0.16, 0, [30, 36, 44]);
+                            lampHeads.push({ x: lp.x, y: lp.y + 3.25, z: lp.z });
+                        });
+                    }
+                }
+
+                // 5 Marine Piers + 2 Shore Abutments (7 supports total)
+                for (let k = 0; k <= numSpans; k++) {
+                    const u = k / numSpans;
+                    const f = getBridgeFrame(u);
+                    const yaw = Math.atan2(f.tangent.x, f.tangent.z);
+                    const pierH = f.pos.y - 2.6;
+
+                    // Cutwater marine caisson base
+                    addBox(f.pos.x, 0.9, f.pos.z, 10.6, 2.4, 3.4, yaw, CONCRETE_SHADOW);
+                    // Main pier shaft
+                    addBox(f.pos.x, 1.8 + pierH * 0.5, f.pos.z, 9.4, pierH, 2.3, yaw, CONCRETE_LIGHT, {
+                        stroke: 'rgba(110,100,85,0.2)'
+                    });
+                    // Ochre pier capital collar
+                    addBox(f.pos.x, f.pos.y - 2.8, f.pos.z, 10.2, 0.55, 2.8, yaw, OCHRE_TRIM);
+                }
+
+                // C. Four Iconic Montaza-Inspired Neo-Islamic Gateway Towers
+                const towerUs = [0.23, 0.77];
+                const latOffset = 9.4;
+
+                towerUs.forEach(u => {
+                    const f = getBridgeFrame(u);
+                    const yaw = Math.atan2(f.tangent.x, f.tangent.z);
+
+                    [-1, 1].forEach(side => {
+                        const tp = V3.add(f.pos, V3.scale(f.right, side * latOffset));
+                        const glow = 0.25;
+
+                        // Marine plinth & stepped base
+                        addBox(tp.x, 1.8, tp.z, 5.2, 4.2, 5.2, yaw, CONCRETE_SHADOW);
+                        addBox(tp.x, 4.1, tp.z, 5.6, 0.65, 5.6, yaw, OCHRE_TRIM);
+
+                        // Lower main tower shaft
+                        addBox(tp.x, 9.0, tp.z, 4.3, 9.4, 4.3, yaw, CREAM_STONE, {
+                            stroke: 'rgba(130,110,80,0.22)',
+                            nightGlow: glow
+                        });
+
+                        // Glowing Amber Pointed Islamic Arch Windows on front & back faces
+                        const c = Math.cos(yaw), s = Math.sin(yaw);
+                        [-2.22, 2.22].forEach(wz => {
+                            const wx = tp.x + wz * s;
+                            const wzz = tp.z + wz * c;
+                            addBox(wx, 11.2, wzz, 1.15, 2.1, 0.14, yaw, [245, 158, 11], {
+                                nightGlow: 1.4,
+                                emissiveNight: [255, 210, 95]
+                            });
+                            addPyramid(wx, 12.25, wzz, 1.15, 0.75, yaw, [245, 158, 11], {
+                                nightGlow: 1.4,
+                                emissiveNight: [255, 210, 95]
+                            });
+                        });
+
+                        // Stepped Muqarnas Cornice & Crenellated Gallery Balcony
+                        addBox(tp.x, 13.9, tp.z, 4.8, 0.45, 4.8, yaw, OCHRE_TRIM, { nightGlow: glow });
+                        addBox(tp.x, 14.35, tp.z, 5.3, 0.55, 5.3, yaw, CREAM_STONE, { nightGlow: glow });
+
+                        // Upper Lantern Pavilion
+                        addBox(tp.x, 16.9, tp.z, 3.6, 4.6, 3.6, yaw, CREAM_STONE, {
+                            stroke: 'rgba(130,110,80,0.22)',
+                            nightGlow: glow
+                        });
+
+                        // Upper glowing lantern windows
+                        [-1.86, 1.86].forEach(wz => {
+                            const wx = tp.x + wz * s;
+                            const wzz = tp.z + wz * c;
+                            addBox(wx, 17.0, wzz, 0.95, 1.8, 0.12, yaw, [245, 158, 11], {
+                                nightGlow: 1.5,
+                                emissiveNight: [255, 215, 105]
+                            });
+                        });
+
+                        // Upper Ochre Cornice & Terracotta Cupola Dome + Golden Crescent Finial
+                        addBox(tp.x, 19.4, tp.z, 4.1, 0.45, 4.1, yaw, OCHRE_TRIM, { nightGlow: glow });
+                        addPyramid(tp.x, 19.62, tp.z, 3.7, 3.5, yaw, TERRACOTTA, { nightGlow: glow * 0.8 });
+                        addBox(tp.x, 23.6, tp.z, 0.18, 1.2, 0.18, yaw, [251, 191, 36], {
+                            nightGlow: 1.3,
+                            emissiveNight: [253, 224, 71]
+                        });
+
+                        towerTops.push({ x: tp.x, y: 24.35, z: tp.z });
+                    });
+                });
+            }
+
+            buildAllArchitecture();
+
+            // ---------------------------------------------------------
+            // 5. Dynamic Traffic Vehicles on the 4-Lane Bridge Deck
+            // ---------------------------------------------------------
+            const cars = [];
+            const carPalette = [
+                [248, 250, 252], [30, 41, 59], [220, 38, 38], [37, 99, 235], [245, 158, 11], [148, 163, 184]
+            ];
+            for (let i = 0; i < 12; i++) {
+                const dir = i % 2 === 0 ? 1 : -1;
+                cars.push({
+                    u: i / 12,
+                    speed: (0.024 + (i % 3) * 0.005) * dir,
+                    lane: dir * (1.45 + (i % 2) * 1.9),
+                    dir,
+                    rgb: carPalette[i % carPalette.length]
+                });
+            }
+
+            // ---------------------------------------------------------
+            // 6. Main Render Loop (Sky, Animated Water, Depth-Sorted 3D)
+            // ---------------------------------------------------------
+            function renderSkyAndSea(time) {
+                const th = THEMES[lightMode];
+
+                // Sky Gradient
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.62);
+                skyGrad.addColorStop(0, th.skyTop);
+                skyGrad.addColorStop(0.55, th.skyMid);
+                skyGrad.addColorStop(1, th.skyHorizon);
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, width, height);
+
+                // Stars at Golden Night
+                if (th.isNight) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                    for (let s = 0; s < 55; s++) {
+                        const sx = ((s * 197 + 43) % 1000) / 1000 * width;
+                        const sy = ((s * 89 + 19) % 1000) / 1000 * (height * 0.36);
+                        const r = (s % 3 === 0) ? 1.4 : 0.85;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Sun or Crescent Moon Disc
+                const sunWorld = V3.add(cam.eye, V3.scale(th.sunDir, 300));
+                const sunProj = projectPoint(sunWorld);
+                if (sunProj && sunProj.sx > -80 && sunProj.sx < width + 80 && sunProj.sy < height * 0.65) {
+                    const glowR = th.isNight ? 28 : 54;
+                    const rad = ctx.createRadialGradient(sunProj.sx, sunProj.sy, 4, sunProj.sx, sunProj.sy, glowR);
+                    rad.addColorStop(0, th.isNight ? 'rgba(241, 245, 249, 0.95)' : 'rgba(255, 251, 235, 0.95)');
+                    rad.addColorStop(0.35, th.isNight ? 'rgba(148, 163, 184, 0.25)' : 'rgba(253, 224, 71, 0.35)');
+                    rad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                    ctx.fillStyle = rad;
+                    ctx.beginPath();
+                    ctx.arc(sunProj.sx, sunProj.sy, glowR, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3D Projected Rippling Mediterranean Sea Grid (y = 0)
+                const gxSteps = 22;
+                const gzSteps = 18;
+                const xMin = -180, xMax = 180;
+                const zMin = -90, zMax = 160;
+
+                for (let iz = 0; iz < gzSteps; iz++) {
+                    const z0 = zMin + (iz / gzSteps) * (zMax - zMin);
+                    const z1 = zMin + ((iz + 1) / gzSteps) * (zMax - zMin);
+
+                    for (let ix = 0; ix < gxSteps; ix++) {
+                        const x0 = xMin + (ix / gxSteps) * (xMax - xMin);
+                        const x1 = xMin + ((ix + 1) / gxSteps) * (xMax - xMin);
+
+                        const wave = (wx, wz) =>
+                            Math.sin(wx * 0.08 + time * 1.6) * 0.16 +
+                            Math.cos(wz * 0.11 + time * 1.3) * 0.12;
+
+                        const p0 = projectPoint({ x: x0, y: wave(x0, z0), z: z0 });
+                        const p1 = projectPoint({ x: x1, y: wave(x1, z0), z: z0 });
+                        const p2 = projectPoint({ x: x1, y: wave(x1, z1), z: z1 });
+                        const p3 = projectPoint({ x: x0, y: wave(x0, z1), z: z1 });
+
+                        if (!p0 || !p1 || !p2 || !p3) continue;
+                        if (Math.max(p0.sx, p1.sx, p2.sx, p3.sx) < 0 || Math.min(p0.sx, p1.sx, p2.sx, p3.sx) > width) continue;
+
+                        // Turquoise bay shallow tint inside cove (z < 12) vs deeper Mediterranean sea
+                        const bayBlend = Math.max(0, Math.min(1, (18 - z0) / 55));
+                        const shimmer = 0.92 + 0.08 * Math.sin((x0 + z0) * 0.09 + time * 2.1);
+
+                        const r = Math.round((th.waterDeep[0] * (1 - bayBlend) + th.waterShallow[0] * bayBlend) * shimmer);
+                        const g = Math.round((th.waterDeep[1] * (1 - bayBlend) + th.waterShallow[1] * bayBlend) * shimmer);
+                        const b = Math.round((th.waterDeep[2] * (1 - bayBlend) + th.waterShallow[2] * bayBlend) * shimmer);
+
+                        ctx.fillStyle = `rgb(${r},${g},${b})`;
+                        ctx.beginPath();
+                        ctx.moveTo(p0.sx, p0.sy);
+                        ctx.lineTo(p1.sx, p1.sy);
+                        ctx.lineTo(p2.sx, p2.sy);
+                        ctx.lineTo(p3.sx, p3.sy);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+            }
+
+            function renderScene(time, dt) {
+                const th = THEMES[lightMode];
+
+                // Update camera transition or auto-orbit
+                if (camAnim.active) {
+                    camAnim.t += dt / camAnim.dur;
+                    if (camAnim.t >= 1) {
+                        camAnim.t = 1;
+                        camAnim.active = false;
+                    }
+                    const ease = camAnim.t < 0.5
+                        ? 4 * camAnim.t * camAnim.t * camAnim.t
+                        : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2;
+
+                    cam.yaw = camAnim.from.yaw + (camAnim.to.yaw - camAnim.from.yaw) * ease;
+                    cam.pitch = camAnim.from.pitch + (camAnim.to.pitch - camAnim.from.pitch) * ease;
+                    cam.dist = camAnim.from.dist + (camAnim.to.dist - camAnim.from.dist) * ease;
+                    cam.target = V3.lerp(camAnim.from.target, camAnim.to.target, ease);
+                } else if (autoOrbit) {
+                    cam.yaw += dt * 0.16;
+                }
+
+                updateCameraVectors();
+                renderSkyAndSea(time);
+
+                // Collect visible projected faces (static architecture + dynamic cars)
+                const renderList = [];
+
+                for (let i = 0; i < staticQuads.length; i++) {
+                    const q = staticQuads[i];
+                    const p0 = projectPoint(q.pts[0]);
+                    const p1 = projectPoint(q.pts[1]);
+                    const p2 = projectPoint(q.pts[2]);
+                    const p3 = projectPoint(q.pts[3]);
+                    if (!p0 || !p1 || !p2 || !p3) continue;
+
+                    const minX = Math.min(p0.sx, p1.sx, p2.sx, p3.sx);
+                    const maxX = Math.max(p0.sx, p1.sx, p2.sx, p3.sx);
+                    const minY = Math.min(p0.sy, p1.sy, p2.sy, p3.sy);
+                    const maxY = Math.max(p0.sy, p1.sy, p2.sy, p3.sy);
+                    if (maxX < -40 || minX > width + 40 || maxY < -40 || minY > height + 40) continue;
+
+                    const depth = (p0.z + p1.z + p2.z + p3.z) * 0.25;
+                    let fill;
+                    if (th.isNight && q.emissiveNight) {
+                        fill = `rgb(${q.emissiveNight[0]},${q.emissiveNight[1]},${q.emissiveNight[2]})`;
+                    } else {
+                        fill = shadeRGB(q.rgb, q.normal, th.isNight ? q.nightGlow : 0);
+                    }
+
+                    renderList.push({
+                        pts2d: [p0, p1, p2, p3],
+                        depth,
+                        fill,
+                        stroke: q.stroke
+                    });
+                }
+
+                // Update & project animated cars on the bridge deck
+                const headlightGlows = [];
+                for (let c = 0; c < cars.length; c++) {
+                    const car = cars[c];
+                    car.u += car.speed * dt;
+                    if (car.u > 1) car.u -= 1;
+                    if (car.u < 0) car.u += 1;
+
+                    const f = getBridgeFrame(car.u);
+                    const pos = V3.add(f.pos, V3.scale(f.right, car.lane));
+                    const fwd = V3.scale(f.tangent, car.dir);
+                    const rgt = V3.scale(f.right, car.dir);
+
+                    const hw = 0.62, hl = 1.25, hh = 0.65;
+                    const base = { x: pos.x, y: pos.y + 0.08, z: pos.z };
+                    const top = { x: pos.x, y: pos.y + 0.08 + hh, z: pos.z };
+
+                    const c0 = V3.add(V3.add(top, V3.scale(rgt, -hw)), V3.scale(fwd, -hl));
+                    const c1 = V3.add(V3.add(top, V3.scale(rgt, hw)), V3.scale(fwd, -hl));
+                    const c2 = V3.add(V3.add(top, V3.scale(rgt, hw)), V3.scale(fwd, hl));
+                    const c3 = V3.add(V3.add(top, V3.scale(rgt, -hw)), V3.scale(fwd, hl));
+
+                    const b0 = V3.add(V3.add(base, V3.scale(rgt, -hw)), V3.scale(fwd, -hl));
+                    const b1 = V3.add(V3.add(base, V3.scale(rgt, hw)), V3.scale(fwd, -hl));
+                    const b2 = V3.add(V3.add(base, V3.scale(rgt, hw)), V3.scale(fwd, hl));
+                    const b3 = V3.add(V3.add(base, V3.scale(rgt, -hw)), V3.scale(fwd, hl));
+
+                    const faces = [
+                        [c0, c1, c2, c3, { x: 0, y: 1, z: 0 }],
+                        [b0, b1, c1, c0, V3.scale(fwd, -1)],
+                        [b2, b3, c3, c2, fwd],
+                        [b3, b0, c0, c3, V3.scale(rgt, -1)],
+                        [b1, b2, c2, c1, rgt]
+                    ];
+
+                    faces.forEach(fc => {
+                        const p0 = projectPoint(fc[0]), p1 = projectPoint(fc[1]), p2 = projectPoint(fc[2]), p3 = projectPoint(fc[3]);
+                        if (p0 && p1 && p2 && p3) {
+                            renderList.push({
+                                pts2d: [p0, p1, p2, p3],
+                                depth: (p0.z + p1.z + p2.z + p3.z) * 0.25,
+                                fill: shadeRGB(car.rgb, fc[4], th.isNight ? 0.2 : 0),
+                                stroke: null
+                            });
+                        }
+                    });
+
+                    if (th.isNight) {
+                        const hlPos = V3.add(V3.add(base, { x: 0, y: 0.35, z: 0 }), V3.scale(fwd, hl + 0.15));
+                        const hp = projectPoint(hlPos);
+                        if (hp) headlightGlows.push(hp);
+                    }
+                }
+
+                // Painter's Algorithm Depth Sort (back-to-front)
+                renderList.sort((a, b) => b.depth - a.depth);
+
+                for (let i = 0; i < renderList.length; i++) {
+                    const item = renderList[i];
+                    const p = item.pts2d;
+                    ctx.fillStyle = item.fill;
+                    ctx.beginPath();
+                    ctx.moveTo(p[0].sx, p[0].sy);
+                    ctx.lineTo(p[1].sx, p[1].sy);
+                    ctx.lineTo(p[2].sx, p[2].sy);
+                    ctx.lineTo(p[3].sx, p[3].sy);
+                    ctx.closePath();
+                    ctx.fill();
+                    if (item.stroke) {
+                        ctx.strokeStyle = item.stroke;
+                        ctx.lineWidth = 0.7;
+                        ctx.stroke();
+                    }
+                }
+
+                // Nocturnal Floodlights, Street Lamps & Car Headlight Halos
+                if (th.isNight) {
+                    // Golden crescent finial & tower floodlight glow
+                    towerTops.forEach(tt => {
+                        const tp = projectPoint(tt);
+                        if (!tp) return;
+                        const r = Math.max(8, 22 * (tp.scale / 5));
+                        const g = ctx.createRadialGradient(tp.sx, tp.sy, 1, tp.sx, tp.sy, r);
+                        g.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+                        g.addColorStop(0.4, 'rgba(245, 158, 11, 0.42)');
+                        g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(tp.sx, tp.sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Bridge deck lantern lamps
+                    lampHeads.forEach(lh => {
+                        const lp = projectPoint(lh);
+                        if (!lp) return;
+                        const r = Math.max(4, 11 * (lp.scale / 5));
+                        const g = ctx.createRadialGradient(lp.sx, lp.sy, 0.5, lp.sx, lp.sy, r);
+                        g.addColorStop(0, 'rgba(255, 251, 235, 0.95)');
+                        g.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+                        g.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(lp.sx, lp.sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // Car headlights
+                    headlightGlows.forEach(hp => {
+                        const r = Math.max(4, 10 * (hp.scale / 5));
+                        const g = ctx.createRadialGradient(hp.sx, hp.sy, 0.5, hp.sx, hp.sy, r);
+                        g.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+                        g.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(hp.sx, hp.sy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+            }
+
+            // ---------------------------------------------------------
+            // 7. Interactive Pointer & Touch Orbit / Pan / Zoom Controls
+            // ---------------------------------------------------------
+            let isDragging = false;
+            let dragMode = 'orbit';
+            let lastX = 0, lastY = 0;
+            let lastPinchDist = 0;
+
+            canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+            canvas.addEventListener('pointerdown', e => {
+                isDragging = true;
+                camAnim.active = false;
+                dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+                lastX = e.clientX;
+                lastY = e.clientY;
+                canvas.setPointerCapture(e.pointerId);
+            });
+
+            canvas.addEventListener('pointermove', e => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                lastX = e.clientX;
+                lastY = e.clientY;
+
+                if (dragMode === 'orbit') {
+                    cam.yaw -= dx * 0.0065;
+                    cam.pitch = Math.max(0.03, Math.min(1.32, cam.pitch + dy * 0.0055));
+                } else {
+                    const panScale = cam.dist * 0.0014;
+                    cam.target = V3.add(cam.target, V3.scale(cam.right, -dx * panScale));
+                    cam.target.y = Math.max(1, Math.min(45, cam.target.y + dy * panScale));
+                }
+            });
+
+            canvas.addEventListener('pointerup', e => {
+                isDragging = false;
+                try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+            });
+
+            canvas.addEventListener('wheel', e => {
+                e.preventDefault();
+                camAnim.active = false;
+                cam.dist = Math.max(24, Math.min(220, cam.dist + e.deltaY * 0.08));
+            }, { passive: false });
+
+            // Touch pinch zoom support
+            canvas.addEventListener('touchstart', e => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    lastPinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', e => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    if (lastPinchDist > 0) {
+                        cam.dist = Math.max(24, Math.min(220, cam.dist - (dist - lastPinchDist) * 0.25));
+                    }
+                    lastPinchDist = dist;
+                }
+            }, { passive: true });
+
+            // ---------------------------------------------------------
+            // 8. HUD UI Controls & Camera Preset Transitions
+            // ---------------------------------------------------------
+            function applyPreset(key) {
+                const p = PRESETS[key];
+                if (!p) return;
+
+                document.querySelectorAll('.preset-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.preset === key);
+                });
+
+                camAnim.from = {
+                    yaw: cam.yaw,
+                    pitch: cam.pitch,
+                    dist: cam.dist,
+                    target: { ...cam.target }
+                };
+                camAnim.to = {
+                    yaw: p.yaw,
+                    pitch: p.pitch,
+                    dist: p.dist,
+                    target: { ...p.target }
+                };
+                camAnim.t = 0;
+                camAnim.active = true;
+
+                // Update info card content
+                document.getElementById('card-badge').textContent = p.badge;
+                document.getElementById('card-title').textContent = p.title;
+                document.getElementById('card-desc').textContent = p.desc;
+                document.getElementById('card-specs').innerHTML = p.specs.map(s =>
+                    `<div class="spec-box"><span class="spec-label">${s[0]}</span><span class="spec-val">${s[1]}</span></div>`
+                ).join('');
+            }
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+            });
+
+            document.querySelectorAll('.light-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    lightMode = btn.dataset.light;
+                    document.querySelectorAll('.light-btn').forEach(b => {
+                        b.classList.toggle('active', b === btn);
+                    });
+                });
+            });
+
+            const orbitBtn = document.getElementById('btn-orbit');
+            const orbitDot = document.getElementById('orbit-dot');
+            const orbitLabel = document.getElementById('orbit-label');
+            orbitBtn.addEventListener('click', () => {
+                autoOrbit = !autoOrbit;
+                orbitDot.classList.toggle('on', autoOrbit);
+                orbitLabel.textContent = autoOrbit ? 'Auto-Orbit: ON' : 'Auto-Orbit: OFF';
+            });
+
+            const infoCard = document.getElementById('info-card');
+            document.getElementById('btn-info').addEventListener('click', () => {
+                infoCard.classList.toggle('hidden');
+            });
+            document.getElementById('btn-close-info').addEventListener('click', () => {
+                infoCard.classList.add('hidden');
+            });
+
+            // ---------------------------------------------------------
+            // 9. Start 60fps Animation Loop Immediately
+            // ---------------------------------------------------------
+            let lastTime = performance.now();
+            function loop(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.08);
+                lastTime = now;
+                renderScene(now / 1000, dt);
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>

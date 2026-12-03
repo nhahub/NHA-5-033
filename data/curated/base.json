@@ -1,0 +1,951 @@
+{
+  "eras": [
+    {
+      "id": "ptolemaic",
+      "from": -305,
+      "to": -30,
+      "year": -250,
+      "accent": "#e2b96a",
+      "short": {
+        "en": "Ptolemaic",
+        "ar": "بطلمية",
+        "fr": "Ptolémaïque",
+        "de": "Ptolemäisch"
+      },
+      "name": {
+        "en": "Ptolemaic Alexandria",
+        "ar": "الإسكندرية البطلمية",
+        "fr": "Alexandrie ptolémaïque",
+        "de": "Ptolemäisches Alexandria"
+      },
+      "tagline": {
+        "en": "A Greek capital on Egyptian soil",
+        "ar": "عاصمة يونانية على أرض مصر",
+        "fr": "Une capitale grecque en terre égyptienne",
+        "de": "Eine griechische Hauptstadt auf ägyptischem Boden"
+      },
+      "desc": {
+        "en": "Founded by Alexander the Great in 331 BCE, Alexandria became the intellectual heart of the ancient world: marble streets, a royal quarter, and the Great Library.",
+        "ar": "أسسها الإسكندر الأكبر سنة ٣٣١ ق.م، فصارت قلب العالم القديم الفكري: شوارع مرصوفة بالرخام، وحي ملكي، والمكتبة الكبرى.",
+        "fr": "Fondée par Alexandre le Grand en 331 av. J.-C., Alexandrie devient le cœur intellectuel du monde antique : rues de marbre, quartier royal et Grande Bibliothèque.",
+        "de": "331 v. Chr. von Alexander dem Großen gegründet, wurde Alexandria zum geistigen Zentrum der Antike: Marmorstraßen, ein Königsviertel und die Große Bibliothek."
+      },
+      "life": {
+        "en": "Scholars debated in the Mouseion, ships unloaded papyrus and grain, and the Pharos guided sailors from fifty kilometres away.",
+        "ar": "كان العلماء يتحاورون في الموسيون، والسفن تفرغ ورق البردي والقمح، والمنارة ترشد البحارة من خمسين كيلومترًا.",
+        "fr": "Les savants débattaient au Mouseion, les navires déchargeaient papyrus et blé, et le Phare guidait les marins à cinquante kilomètres.",
+        "de": "Gelehrte disputierten im Museion, Schiffe löschten Papyrus und Getreide, und der Leuchtturm wies Seeleute aus fünfzig Kilometern."
+      }
+    },
+    {
+      "id": "roman",
+      "from": -30,
+      "to": 641,
+      "year": 350,
+      "accent": "#c98b6b",
+      "short": {
+        "en": "Roman",
+        "ar": "رومانية",
+        "fr": "Romaine",
+        "de": "Römisch"
+      },
+      "name": {
+        "en": "Roman Alexandria",
+        "ar": "الإسكندرية الرومانية",
+        "fr": "Alexandrie romaine",
+        "de": "Römisches Alexandria"
+      },
+      "tagline": {
+        "en": "The granary of Rome",
+        "ar": "مخزن غلال روما",
+        "fr": "Le grenier de Rome",
+        "de": "Die Kornkammer Roms"
+      },
+      "desc": {
+        "en": "After Cleopatra's fall in 30 BCE, Alexandria answered to Rome. Temples, baths and a theatre reshaped the city, while its harbours fed the empire.",
+        "ar": "بعد سقوط كليوباترا سنة ٣٠ ق.م، صارت الإسكندرية تحت حكم روما. المعابد والحمامات والمسرح أعادت تشكيل المدينة، وموانيها أطعمت الإمبراطورية.",
+        "fr": "Après la chute de Cléopâtre en 30 av. J.-C., Alexandrie obéit à Rome. Temples, thermes et théâtre transforment la ville, tandis que ses ports nourrissent l'empire.",
+        "de": "Nach Kleopatras Tod 30 v. Chr. gehorchte Alexandria Rom. Tempel, Thermen und ein Theater prägten die Stadt, ihre Häfen ernährten das Reich."
+      },
+      "life": {
+        "en": "Crowds filled the theatre and baths, pilgrims climbed the Serapeum steps, and grain fleets left for Ostia.",
+        "ar": "امتلأ المسرح والحمامات بالزحام، وصعد الحجاج درج السيرابيوم، وأبحرت أساطيل القمح إلى أوستيا.",
+        "fr": "La foule remplissait le théâtre et les thermes, les pèlerins montaient vers le Sérapéum, et les flottes de blé partaient pour Ostie.",
+        "de": "Menschen füllten Theater und Thermen, Pilger stiegen zum Serapeum hinauf, und Getreideflotten segelten nach Ostia."
+      }
+    },
+    {
+      "id": "islamic",
+      "from": 641,
+      "to": 1798,
+      "year": 1500,
+      "accent": "#7fae9b",
+      "short": {
+        "en": "Medieval",
+        "ar": "إسلامية",
+        "fr": "Médiévale",
+        "de": "Mittelalterlich"
+      },
+      "name": {
+        "en": "Medieval Alexandria",
+        "ar": "الإسكندرية الإسلامية",
+        "fr": "Alexandrie médiévale",
+        "de": "Mittelalterliches Alexandria"
+      },
+      "tagline": {
+        "en": "A walled port under new banners",
+        "ar": "ميناء مسوّر تحت رايات جديدة",
+        "fr": "Un port fortifié sous de nouvelles bannières",
+        "de": "Ein ummauerter Hafen unter neuen Fahnen"
+      },
+      "desc": {
+        "en": "After the Arab conquest of 641, the city shrank behind its walls. Mosques and a new defensive citadel rose on the ruins of the ancient lighthouse.",
+        "ar": "بعد الفتح العربي سنة ٦٤١، تقلّصت المدينة داخل أسوارها. قامت المساجد والقلعة الدفاعية الجديدة على أنقاض المنارة القديمة.",
+        "fr": "Après la conquête arabe de 641, la ville se replie derrière ses murailles. Mosquées et citadelle s'élèvent sur les ruines de l'ancien phare.",
+        "de": "Nach der arabischen Eroberung 641 zog sich die Stadt hinter ihre Mauern zurück. Moscheen und eine neue Zitadelle entstanden auf den Ruinen des alten Leuchtturms."
+      },
+      "life": {
+        "en": "Merchants traded in the souks, fishermen repaired nets by the harbour, and the call to prayer marked the day.",
+        "ar": "تاجر التجار في الأسواق، وأصلح الصيادون شباكهم عند الميناء، وأذّن المؤذن فقسّم اليوم.",
+        "fr": "Les marchands négociaient dans les souks, les pêcheurs réparaient leurs filets au port, et l'appel à la prière rythmait la journée.",
+        "de": "Händler handelten in den Souks, Fischer flickten Netze am Hafen, und der Gebetsruf gliederte den Tag."
+      }
+    },
+    {
+      "id": "modern",
+      "from": 1798,
+      "to": 1952,
+      "year": 1900,
+      "accent": "#a9a2d6",
+      "short": {
+        "en": "Muhammad Ali",
+        "ar": "محمد علي",
+        "fr": "Méhémet Ali",
+        "de": "Muhammad Ali"
+      },
+      "name": {
+        "en": "Muhammad Ali's Alexandria",
+        "ar": "إسكندرية محمد علي",
+        "fr": "Alexandrie de Méhémet Ali",
+        "de": "Alexandria unter Muhammad Ali"
+      },
+      "tagline": {
+        "en": "Cotton, palaces and the modern port",
+        "ar": "القطن والقصور والميناء الحديث",
+        "fr": "Coton, palais et port moderne",
+        "de": "Baumwolle, Paläste und der moderne Hafen"
+      },
+      "desc": {
+        "en": "In the 19th century Alexandria was rebuilt as a Mediterranean port: palaces, museums, tramways and a corniche along the sea.",
+        "ar": "في القرن التاسع عشر أُعيد بناء الإسكندرية كميناء متوسطي: قصور ومتاحف وترام وكورنيش على البحر.",
+        "fr": "Au XIXe siècle, Alexandrie est reconstruite en port méditerranéen : palais, musées, tramways et corniche face à la mer.",
+        "de": "Im 19. Jahrhundert wurde Alexandria als Mittelmeerhafen neu aufgebaut: Paläste, Museen, Straßenbahnen und eine Corniche am Meer."
+      },
+      "life": {
+        "en": "Steamers and trams crossed the city, cotton filled the harbour, and cafés along the Corniche stayed open late.",
+        "ar": "عبرت البواخر والترام المدينة، وامتلأ الميناء بالقطن، وظلت مقاهي الكورنيش مفتوحة لوقت متأخر.",
+        "fr": "Vapeurs et tramways traversaient la ville, le coton remplissait le port, et les cafés de la corniche restaient ouverts tard.",
+        "de": "Dampfer und Straßenbahnen durchquerten die Stadt, Baumwolle füllte den Hafen, und die Cafés an der Corniche blieben lange offen."
+      }
+    },
+    {
+      "id": "contemporary",
+      "from": 1952,
+      "to": 2026,
+      "year": 2026,
+      "accent": "#6fb7d6",
+      "short": {
+        "en": "Modern",
+        "ar": "معاصرة",
+        "fr": "Moderne",
+        "de": "Modern"
+      },
+      "name": {
+        "en": "Contemporary Alexandria",
+        "ar": "الإسكندرية المعاصرة",
+        "fr": "Alexandrie contemporaine",
+        "de": "Zeitgenössisches Alexandria"
+      },
+      "tagline": {
+        "en": "A city looking back and forward",
+        "ar": "مدينة تنظر إلى الماضي والمستقبل",
+        "fr": "Une ville entre mémoire et avenir",
+        "de": "Eine Stadt zwischen Erinnerung und Zukunft"
+      },
+      "desc": {
+        "en": "The new Bibliotheca Alexandrina reopened in 2002, and the city's ancient memory now lives in museums, archives and digital maps.",
+        "ar": "افتُتحت مكتبة الإسكندرية الجديدة سنة ٢٠٠٢، وصارت ذاكرة المدينة القديمة تعيش في المتاحف والأرشيف والخرائط الرقمية.",
+        "fr": "La nouvelle Bibliotheca Alexandrina a rouvert en 2002 ; la mémoire antique vit désormais dans les musées, les archives et les cartes numériques.",
+        "de": "2002 öffnete die neue Bibliotheca Alexandrina; die antike Erinnerung lebt heute in Museen, Archiven und digitalen Karten."
+      },
+      "life": {
+        "en": "Students study beneath the library's glass roof, families walk the Corniche, and divers photograph the sunken royal quarter.",
+        "ar": "يدرس الطلاب تحت سقف المكتبة الزجاجي، وتمشي العائلات على الكورنيش، ويصوّر الغواصون الحي الملكي الغارق.",
+        "fr": "Les étudiants travaillent sous le toit de verre, les familles marchent sur la corniche, et les plongeurs photographient le quartier royal englouti.",
+        "de": "Studierende arbeiten unter dem Glasdach, Familien flanieren an der Corniche, und Taucher fotografieren das versunkene Königsviertel."
+      }
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "pharos",
+      "kind": "lighthouse",
+      "era": "ptolemaic",
+      "from": -280,
+      "to": 1323,
+      "status": "lost",
+      "lon": 29.895,
+      "lat": 31.222,
+      "name": {
+        "en": "Lighthouse of Alexandria",
+        "ar": "منارة الإسكندرية",
+        "fr": "Phare d'Alexandrie",
+        "de": "Leuchtturm von Alexandria"
+      },
+      "builder": {
+        "en": "Sostratus of Cnidus, for Ptolemy I",
+        "ar": "سوستراتوس الكندي، للملك بطليموس الأول",
+        "fr": "Sostrate de Cnide, pour Ptolémée Ier",
+        "de": "Sostratos von Knidos, für Ptolemaios I."
+      },
+      "story": {
+        "en": "One of the Seven Wonders of the ancient world, the Pharos rose in three tiers to guide ships into the harbour. Earthquakes toppled it in the Middle Ages, and its stone was later reused to build the Citadel of Qaitbay.",
+        "ar": "إحدى عجائب الدنيا السبع القديمة، ارتفعت المنارة على ثلاث طبقات لترشد السفن إلى الميناء. أسقطتها الزلازل في العصور الوسطى، ثم أُعيد استخدام حجارتها في بناء قلعة قايتباي.",
+        "fr": "Merveille du monde antique, le Phare s'élevait en trois étages pour guider les navires au port. Les séismes l'ont abattu au Moyen Âge, et ses pierres ont servi à bâtir la citadelle de Qaitbay.",
+        "de": "Als eines der sieben Weltwunder erhob sich der Pharos in drei Stufen über dem Hafen. Erdbeben stürzten ihn im Mittelalter, seine Steine wurden für die Zitadelle von Qaitbay wiederverwendet."
+      },
+      "people": [
+        "ptolemy1",
+        "cleopatra"
+      ],
+      "events": [
+        "pharosBuilt",
+        "caesarFire"
+      ],
+      "pair": "qaitbay"
+    },
+    {
+      "id": "old-library",
+      "kind": "libraryOld",
+      "era": "ptolemaic",
+      "from": -285,
+      "to": -48,
+      "status": "lost",
+      "lon": 29.939,
+      "lat": 31.214,
+      "name": {
+        "en": "Great Library of Alexandria",
+        "ar": "مكتبة الإسكندرية القديمة",
+        "fr": "Grande Bibliothèque d'Alexandrie",
+        "de": "Große Bibliothek von Alexandria"
+      },
+      "builder": {
+        "en": "Ptolemy I and Demetrius of Phalerum",
+        "ar": "بطليموس الأول وديمتريوس الفاليري",
+        "fr": "Ptolémée Ier et Démétrios de Phalère",
+        "de": "Ptolemaios I. und Demetrios von Phaleron"
+      },
+      "story": {
+        "en": "The Great Library gathered papyri from across the Mediterranean and made Alexandria the intellectual capital of the ancient world. It declined after fire and war, and no trace of its building survives.",
+        "ar": "جمعت المكتبة الكبرى برديات من كل حوض المتوسط، وجعلت الإسكندرية عاصمة الفكر في العالم القديم. تراجعت بعد الحرائق والحروب، ولم يبقَ من مبناها أثر.",
+        "fr": "La Grande Bibliothèque rassembla des papyrus de toute la Méditerranée et fit d'Alexandrie la capitale intellectuelle de l'Antiquité. Elle déclina après incendies et guerres ; aucun vestige de son bâtiment ne subsiste.",
+        "de": "Die Große Bibliothek sammelte Papyri aus dem gesamten Mittelmeerraum und machte Alexandria zur geistigen Hauptstadt der Antike. Nach Bränden und Kriegen verfiel sie; von ihrem Gebäude ist nichts erhalten."
+      },
+      "people": [
+        "ptolemy1"
+      ],
+      "events": [
+        "libraryFounded",
+        "caesarFire"
+      ],
+      "pair": "new-library"
+    },
+    {
+      "id": "serapeum",
+      "kind": "temple",
+      "era": "ptolemaic",
+      "from": -300,
+      "to": 391,
+      "status": "lost",
+      "lon": 29.897,
+      "lat": 31.162,
+      "name": {
+        "en": "Serapeum of Alexandria",
+        "ar": "السيرابيوم",
+        "fr": "Sérapéum d'Alexandrie",
+        "de": "Serapeum von Alexandria"
+      },
+      "builder": {
+        "en": "Ptolemy III Euergetes",
+        "ar": "بطليموس الثالث يورغيتس",
+        "fr": "Ptolémée III Évergète",
+        "de": "Ptolemaios III. Euergetes"
+      },
+      "story": {
+        "en": "A temple of Serapis on the high ground of Rhakotis, reached by a monumental staircase and flanked by pools and colonnades. It was destroyed in 391 CE amid the religious conflicts of late antiquity.",
+        "ar": "معبد للسرابيس على مرتفع راكوتيس، تصله بَرْكة درج ضخم تحفّه الأعمدة والأحواض. دُمّر سنة ٣٩١ ميلادي في خضم الصراعات الدينية في العصور المتأخرة.",
+        "fr": "Temple de Sérapis sur les hauteurs de Rhakôtis, accessible par un escalier monumental entouré de bassins et de colonnades. Il fut détruit en 391 apr. J.-C. lors des conflits religieux de l'Antiquité tardive.",
+        "de": "Ein Serapis-Tempel auf der Anhöhe von Rhakotis, über eine monumentale Treppe erreichbar, umgeben von Becken und Kolonnaden. 391 n. Chr. wurde er in den religiösen Konflikten der Spätantike zerstört."
+      },
+      "people": [
+        "ptolemy1"
+      ],
+      "events": [
+        "serapeumDestroyed"
+      ],
+      "pair": "abu-abbas"
+    },
+    {
+      "id": "pompey",
+      "kind": "column",
+      "era": "roman",
+      "from": 297,
+      "to": null,
+      "status": "extant",
+      "lon": 29.889,
+      "lat": 31.152,
+      "name": {
+        "en": "Pompey's Pillar",
+        "ar": "عمود السواري",
+        "fr": "Colonne de Pompée",
+        "de": "Pompeius-Säule"
+      },
+      "builder": {
+        "en": "Emperor Diocletian",
+        "ar": "الإمبراطور دقلديانوس",
+        "fr": "L'empereur Dioclétien",
+        "de": "Kaiser Diokletian"
+      },
+      "story": {
+        "en": "A triumphal column of grey granite raised in 297 CE for Emperor Diocletian, standing on the site of the Serapeum. Medieval travellers named it after Pompey, though it honours a different emperor.",
+        "ar": "عمود نصر من الجرانيت الرمادي أُقيم سنة ٢٩٧ ميلادي للإمبراطور دقلديانوس، في موقع السيرابيوم. سمّاه الرحّالة في العصور الوسطى عمود السواري نسبة إلى بومبي، مع أنه يمجد إمبراطورًا آخر.",
+        "fr": "Colonne triomphale de granit gris élevée en 297 apr. J.-C. pour l'empereur Dioclétien, sur le site du Sérapéum. Les voyageurs médiévaux la nommèrent « colonne de Pompée », bien qu'elle honore un autre empereur.",
+        "de": "Eine Triumphsäule aus grauem Granit, 297 n. Chr. für Kaiser Diokletian errichtet, auf dem Gelände des Serapeums. Mittelalterliche Reisende nannten sie nach Pompeius, obwohl sie einem anderen Kaiser gilt."
+      },
+      "people": [
+        "diocletian"
+      ],
+      "events": [
+        "romanConquest"
+      ],
+      "pair": "qaitbay"
+    },
+    {
+      "id": "theatre",
+      "kind": "theatre",
+      "era": "roman",
+      "from": 100,
+      "to": null,
+      "status": "extant",
+      "lon": 29.921,
+      "lat": 31.164,
+      "name": {
+        "en": "Roman Theatre of Kom el-Dikka",
+        "ar": "المسرح الروماني بكوم الدكة",
+        "fr": "Théâtre romain de Kom el-Dikka",
+        "de": "Römisches Theater von Kom el-Dikka"
+      },
+      "builder": {
+        "en": "The city of Alexandria",
+        "ar": "مدينة الإسكندرية",
+        "fr": "La cité d'Alexandrie",
+        "de": "Die Stadt Alexandria"
+      },
+      "story": {
+        "en": "A small Roman theatre with marble tiers and mosaic floors, discovered beneath Kom el-Dikka. It seated several hundred spectators for music, dance and civic ceremonies.",
+        "ar": "مسرح روماني صغير بدرجات من الرخام وأرضيات فسيفساء، اكتُشف تحت كوم الدكة. كان يتسع لبضع مئات من المتفرجين للموسيقى والرقص والاحتفالات المدنية.",
+        "fr": "Un petit théâtre romain aux gradins de marbre et aux sols en mosaïque, découvert sous Kom el-Dikka. Il accueillait plusieurs centaines de spectateurs pour la musique, la danse et les cérémonies civiques.",
+        "de": "Ein kleines römisches Theater mit Marmorstufen und Mosaikböden, entdeckt unter Kom el-Dikka. Es bot mehreren hundert Zuschauern Platz für Musik, Tanz und städtische Feiern."
+      },
+      "people": [
+        "augustus"
+      ],
+      "events": [
+        "romanConquest"
+      ],
+      "pair": "serapeum"
+    },
+    {
+      "id": "catacombs",
+      "kind": "catacombs",
+      "era": "roman",
+      "from": 100,
+      "to": null,
+      "status": "extant",
+      "lon": 29.875,
+      "lat": 31.148,
+      "name": {
+        "en": "Catacombs of Kom el-Shoqafa",
+        "ar": "سراديب كوم الشقافة",
+        "fr": "Catacombes de Kom el-Choqafa",
+        "de": "Katakomben von Kom el-Shoqafa"
+      },
+      "builder": {
+        "en": "Alexandrian families, 2nd century CE",
+        "ar": "عائلات إسكندرية، القرن الثاني الميلادي",
+        "fr": "Familles alexandrines, IIe siècle apr. J.-C.",
+        "de": "Alexandrinische Familien, 2. Jahrhundert n. Chr."
+      },
+      "story": {
+        "en": "A vast underground necropolis carved in the 2nd century CE, where Egyptian, Greek and Roman art meet. Its spiral staircase descends through family tombs and a banqueting hall.",
+        "ar": "جبّانة تحت الأرض واسعة نُحتت في القرن الثاني الميلادي، تلتقي فيها الفنون المصرية واليونانية والرومانية. ينزل سلمها الحلزوني بين مقابر عائلية وقاعة ولائم.",
+        "fr": "Une vaste nécropole souterraine creusée au IIe siècle apr. J.-C., où se rencontrent les arts égyptien, grec et romain. Son escalier en spirale descend vers des tombeaux familiaux et une salle de banquet.",
+        "de": "Eine weitläufige unterirdische Nekropole aus dem 2. Jahrhundert n. Chr., in der ägyptische, griechische und römische Kunst zusammentreffen. Eine Wendeltreppe führt hinab zu Familiengräbern und einem Bankettsaal."
+      },
+      "people": [
+        "augustus"
+      ],
+      "events": [
+        "romanConquest"
+      ],
+      "pair": "serapeum"
+    },
+    {
+      "id": "qaitbay",
+      "kind": "citadel",
+      "era": "islamic",
+      "from": 1477,
+      "to": null,
+      "status": "extant",
+      "lon": 29.895,
+      "lat": 31.222,
+      "name": {
+        "en": "Citadel of Qaitbay",
+        "ar": "قلعة قايتباي",
+        "fr": "Citadelle de Qaitbay",
+        "de": "Zitadelle von Qaitbay"
+      },
+      "builder": {
+        "en": "Sultan al-Ashraf Qaitbay",
+        "ar": "السلطان الأشرف قايتباي",
+        "fr": "Le sultan al-Ashraf Qaitbay",
+        "de": "Sultan al-Ashraf Qaitbay"
+      },
+      "story": {
+        "en": "Built in 1477-1479 by Sultan al-Ashraf Qaitbay on the site of the Pharos, the fortress guarded the harbour for centuries. Its walls, towers and machicolations still face the sea today.",
+        "ar": "بناها السلطان الأشرف قايتباي بين ١٤٧٧ و١٤٧٩ على موقع المنارة، فحمت الميناء قرونًا. ما زالت أسوارها وأبراجها ومزاغلها تواجه البحر حتى اليوم.",
+        "fr": "Édifiée en 1477-1479 par le sultan al-Ashraf Qaitbay sur le site du Phare, la forteresse garda le port pendant des siècles. Ses murs, tours et mâchicoulis font toujours face à la mer.",
+        "de": "1477-1479 ließ Sultan al-Ashraf Qaitbay die Festung auf dem Gelände des Pharos errichten; sie schützte den Hafen über Jahrhunderte. Mauern, Türme und Maschikulis blicken noch heute aufs Meer."
+      },
+      "people": [
+        "qaitbay"
+      ],
+      "events": [
+        "qaitbayBuilt"
+      ],
+      "pair": "pharos"
+    },
+    {
+      "id": "abu-abbas",
+      "kind": "mosque",
+      "era": "islamic",
+      "from": 1286,
+      "to": null,
+      "status": "extant",
+      "lon": 29.87,
+      "lat": 31.206,
+      "name": {
+        "en": "Mosque of Abu al-Abbas al-Mursi",
+        "ar": "مسجد المرسي أبو العباس",
+        "fr": "Mosquée d'Abu al-Abbas al-Mursi",
+        "de": "Moschee des Abu al-Abbas al-Mursi"
+      },
+      "builder": {
+        "en": "The people of Alexandria; rebuilt under King Fuad I",
+        "ar": "أهل الإسكندرية؛ وأُعيد بناؤه في عهد الملك فؤاد الأول",
+        "fr": "Le peuple d'Alexandrie ; reconstruite sous le roi Fouad Ier",
+        "de": "Die Menschen Alexandrias; wiederaufgebaut unter König Fuad I."
+      },
+      "story": {
+        "en": "The mosque honours the 13th-century Sufi saint Abu al-Abbas al-Mursi, whose tomb draws pilgrims to this day. The present building, with its domes and slender minarets, was completed in the 1940s.",
+        "ar": "يُكرّم المسجد الشيخ الصوفي أبا العباس المرسي من القرن الثالث عشر، ولا يزال ضريحه يقصد إليه الزائرون. اكتمل المبنى الحالي بقبابه ومآذنه الرشيقة في أربعينيات القرن العشرين.",
+        "fr": "La mosquée honore le saint soufi Abu al-Abbas al-Mursi (XIIIe siècle), dont le tombeau attire encore les pèlerins. L'édifice actuel, avec ses coupoles et ses fins minarets, fut achevé dans les années 1940.",
+        "de": "Die Moschee ehrt den Sufi-Heiligen Abu al-Abbas al-Mursi aus dem 13. Jahrhundert, an dessen Grab noch heute Pilger kommen. Der heutige Bau mit Kuppeln und schlanken Minaretten wurde in den 1940er-Jahren vollendet."
+      },
+      "people": [
+        "mursi"
+      ],
+      "events": [
+        "arabConquest"
+      ],
+      "pair": "serapeum"
+    },
+    {
+      "id": "ras-eltin",
+      "kind": "palace",
+      "era": "modern",
+      "from": 1834,
+      "to": null,
+      "status": "extant",
+      "lon": 29.863,
+      "lat": 31.176,
+      "name": {
+        "en": "Ras el-Tin Palace",
+        "ar": "قصر رأس التين",
+        "fr": "Palais de Ras el-Tin",
+        "de": "Palast von Ras el-Tin"
+      },
+      "builder": {
+        "en": "Muhammad Ali Pasha",
+        "ar": "محمد علي باشا",
+        "fr": "Méhémet Ali Pacha",
+        "de": "Muhammad Ali Pascha"
+      },
+      "story": {
+        "en": "A seaside palace begun by Muhammad Ali in the 1830s, rebuilt by later rulers and used as a royal summer residence. It was from its gardens that King Farouk left Egypt in 1952.",
+        "ar": "قصر على البحر بدأه محمد علي في ثلاثينيات القرن التاسع عشر، وأعاد بناءه حكام لاحقون، واستُخدم كمقر صيفي ملكي. من حدائقه غادر الملك فاروق مصر سنة ١٩٥٢.",
+        "fr": "Un palais en bord de mer commencé par Méhémet Ali dans les années 1830, reconstruit par ses successeurs et utilisé comme résidence d'été royale. C'est de ses jardins que le roi Farouk quitta l'Égypte en 1952.",
+        "de": "Ein Palast am Meer, den Muhammad Ali in den 1830er-Jahren begann; spätere Herrscher bauten ihn um, er diente als königliche Sommerresidenz. Von seinen Gärten aus verließ König Faruk 1952 Ägypten."
+      },
+      "people": [
+        "muhammadAli"
+      ],
+      "events": [
+        "muhammadAliRule"
+      ],
+      "pair": "montaza"
+    },
+    {
+      "id": "montaza",
+      "kind": "montaza",
+      "era": "modern",
+      "from": 1892,
+      "to": null,
+      "status": "extant",
+      "lon": 30.025,
+      "lat": 31.275,
+      "name": {
+        "en": "Montaza Palace",
+        "ar": "قصر المنتزه",
+        "fr": "Palais de Montaza",
+        "de": "Palais Montaza"
+      },
+      "builder": {
+        "en": "Khedive Abbas II",
+        "ar": "الخديوي عباس الثاني",
+        "fr": "Le khédive Abbas II",
+        "de": "Khedive Abbas II."
+      },
+      "story": {
+        "en": "Khedive Abbas II built the Montaza palace in 1892 as a hunting lodge and summer retreat among pine trees and sea air. Its gardens became one of Alexandria's favourite promenades.",
+        "ar": "بنى الخديوي عباس الثاني قصر المنتزه سنة ١٨٩٢ كمقر صيد ومصيف بين أشجار الصنوبر وهواء البحر. صارت حدائقه من أشهر أماكن التنزه في الإسكندرية.",
+        "fr": "Le khédive Abbas II fit bâtir le palais de Montaza en 1892 comme pavillon de chasse et résidence d'été, parmi les pins et l'air marin. Ses jardins devinrent l'une des promenades préférées d'Alexandrie.",
+        "de": "Khedive Abbas II. ließ das Palais Montaza 1892 als Jagdschloss und Sommerresidenz zwischen Pinien und Meeresluft errichten. Seine Gärten wurden zu einer beliebten Promenade Alexandrias."
+      },
+      "people": [
+        "abbas2"
+      ],
+      "events": [
+        "montazaBuilt"
+      ],
+      "pair": "ras-eltin"
+    },
+    {
+      "id": "graeco-museum",
+      "kind": "museum",
+      "era": "modern",
+      "from": 1892,
+      "to": null,
+      "status": "extant",
+      "lon": 29.953,
+      "lat": 31.184,
+      "name": {
+        "en": "Graeco-Roman Museum",
+        "ar": "المتحف اليوناني الروماني",
+        "fr": "Musée gréco-romain",
+        "de": "Griechisch-römisches Museum"
+      },
+      "builder": {
+        "en": "Giuseppe Botti and the municipality",
+        "ar": "جوزيبي بوتي والبلدية",
+        "fr": "Giuseppe Botti et la municipalité",
+        "de": "Giuseppe Botti und die Stadtverwaltung"
+      },
+      "story": {
+        "en": "Opened in 1892, the museum assembled Alexandria's Greek and Roman antiquities: sculpture, mosaics, coins and everyday objects. It remains the best introduction to the city's classical centuries.",
+        "ar": "افتُتح سنة ١٨٩٢، وجمع آثار الإسكندرية اليونانية والرومانية: تماثيل وفسيفساء وعملات وأدوات الحياة اليومية. لا يزال أفضل مدخل إلى قرون المدينة الكلاسيكية.",
+        "fr": "Ouvert en 1892, le musée rassemble les antiquités grecques et romaines d'Alexandrie : sculptures, mosaïques, monnaies et objets du quotidien. C'est la meilleure introduction aux siècles classiques de la ville.",
+        "de": "1892 eröffnet, sammelt das Museum Alexandrias griechische und römische Altertümer: Skulpturen, Mosaiken, Münzen und Alltagsgegenstände. Es bleibt der beste Einstieg in die klassischen Jahrhunderte der Stadt."
+      },
+      "people": [
+        "abbas2"
+      ],
+      "events": [
+        "montazaBuilt"
+      ],
+      "pair": "new-library"
+    },
+    {
+      "id": "new-library",
+      "kind": "libraryNew",
+      "era": "contemporary",
+      "from": 2002,
+      "to": null,
+      "status": "extant",
+      "lon": 29.979,
+      "lat": 31.23,
+      "name": {
+        "en": "Bibliotheca Alexandrina",
+        "ar": "مكتبة الإسكندرية الجديدة",
+        "fr": "Bibliotheca Alexandrina",
+        "de": "Bibliotheca Alexandrina"
+      },
+      "builder": {
+        "en": "Snøhetta with the Bibliotheca Alexandrina",
+        "ar": "مكتب سنوهتا مع إدارة المكتبة",
+        "fr": "Snøhetta avec la Bibliotheca Alexandrina",
+        "de": "Snøhetta mit der Bibliotheca Alexandrina"
+      },
+      "story": {
+        "en": "Inaugurated in 2002 near the ancient library's site, the Bibliotheca Alexandrina is a tilted sun-disc of glass and granite. Its shelves, museums and digital archives aim to revive Alexandria's role as a meeting point of knowledge.",
+        "ar": "افتُتحت سنة ٢٠٠٢ قرب موقع المكتبة القديمة، ومبنى المكتبة قرص شمس مائل من الزجاج والجرانيت. تهدف رفوفها ومتاحفها وأرشيفاتها الرقمية إلى إحياء دور الإسكندرية كملتقى للمعرفة.",
+        "fr": "Inaugurée en 2002 près du site de l'ancienne bibliothèque, la Bibliotheca Alexandrina est un disque solaire incliné de verre et de granit. Ses rayonnages, musées et archives numériques veulent faire revivre Alexandrie comme carrefour du savoir.",
+        "de": "2002 nahe dem Ort der antiken Bibliothek eröffnet, ist die Bibliotheca Alexandrina eine geneigte Sonnenscheibe aus Glas und Granit. Regale, Museen und digitale Archive wollen Alexandrias Rolle als Wissenskreuzung erneuern."
+      },
+      "people": [
+        "serageldin"
+      ],
+      "events": [
+        "newLibraryOpen"
+      ],
+      "pair": "old-library"
+    }
+  ],
+  "people": [
+    {
+      "id": "alexander",
+      "era": "ptolemaic",
+      "name": {
+        "en": "Alexander the Great",
+        "ar": "الإسكندر الأكبر",
+        "fr": "Alexandre le Grand",
+        "de": "Alexander der Große"
+      },
+      "role": {
+        "en": "Founder of the city, 331 BCE",
+        "ar": "مؤسس المدينة سنة ٣٣١ ق.م",
+        "fr": "Fondateur de la ville, 331 av. J.-C.",
+        "de": "Gründer der Stadt, 331 v. Chr."
+      }
+    },
+    {
+      "id": "ptolemy1",
+      "era": "ptolemaic",
+      "name": {
+        "en": "Ptolemy I Soter",
+        "ar": "بطليموس الأول",
+        "fr": "Ptolémée Ier Soter",
+        "de": "Ptolemaios I. Soter"
+      },
+      "role": {
+        "en": "First Ptolemaic king; began the library and the Pharos",
+        "ar": "أول ملوك البطالمة؛ بدأ المكتبة والمنارة",
+        "fr": "Premier roi ptolémaïque ; lança la bibliothèque et le Phare",
+        "de": "Erster Ptolemäerkönig; begann Bibliothek und Pharos"
+      }
+    },
+    {
+      "id": "cleopatra",
+      "era": "ptolemaic",
+      "name": {
+        "en": "Cleopatra VII",
+        "ar": "كليوباترا السابعة",
+        "fr": "Cléopâtre VII",
+        "de": "Kleopatra VII."
+      },
+      "role": {
+        "en": "Last Ptolemaic queen; her reign ended with the Roman conquest",
+        "ar": "آخر ملكات البطالمة؛ انتهى عهدها بالفتح الروماني",
+        "fr": "Dernière reine ptolémaïque ; son règne s'acheva avec la conquête romaine",
+        "de": "Letzte Ptolemäerkönigin; ihre Herrschaft endete mit der römischen Eroberung"
+      }
+    },
+    {
+      "id": "augustus",
+      "era": "roman",
+      "name": {
+        "en": "Augustus",
+        "ar": "أغسطس",
+        "fr": "Auguste",
+        "de": "Augustus"
+      },
+      "role": {
+        "en": "First Roman emperor; Egypt became his personal province",
+        "ar": "أول أباطرة روما؛ صارت مصر ولايته الخاصة",
+        "fr": "Premier empereur romain ; l'Égypte devint sa province personnelle",
+        "de": "Erster römischer Kaiser; Ägypten wurde seine persönliche Provinz"
+      }
+    },
+    {
+      "id": "hypatia",
+      "era": "roman",
+      "name": {
+        "en": "Hypatia of Alexandria",
+        "ar": "هيباتيا الإسكندرية",
+        "fr": "Hypatie d'Alexandrie",
+        "de": "Hypatia von Alexandria"
+      },
+      "role": {
+        "en": "Mathematician and philosopher, killed in 415",
+        "ar": "عالمة رياضيات وفيلسوفة، قُتلت سنة ٤١٥",
+        "fr": "Mathématicienne et philosophe, tuée en 415",
+        "de": "Mathematikerin und Philosophin, getötet 415"
+      }
+    },
+    {
+      "id": "diocletian",
+      "era": "roman",
+      "name": {
+        "en": "Diocletian",
+        "ar": "دقلديانوس",
+        "fr": "Dioclétien",
+        "de": "Diokletian"
+      },
+      "role": {
+        "en": "Roman emperor who raised Pompey's Pillar",
+        "ar": "إمبراطور روماني أقام عمود السواري",
+        "fr": "Empereur romain qui éleva la colonne de Pompée",
+        "de": "Römischer Kaiser, der die Pompeius-Säule errichtete"
+      }
+    },
+    {
+      "id": "qaitbay",
+      "era": "islamic",
+      "name": {
+        "en": "Sultan Qaitbay",
+        "ar": "السلطان قايتباي",
+        "fr": "Le sultan Qaitbay",
+        "de": "Sultan Qaitbay"
+      },
+      "role": {
+        "en": "Mamluk sultan who built the citadel in 1477",
+        "ar": "سلطان مملوكي بنى القلعة سنة ١٤٧٧",
+        "fr": "Sultan mamelouk qui bâtit la citadelle en 1477",
+        "de": "Mamlukensultan, der die Zitadelle 1477 erbaute"
+      }
+    },
+    {
+      "id": "mursi",
+      "era": "islamic",
+      "name": {
+        "en": "Abu al-Abbas al-Mursi",
+        "ar": "أبو العباس المرسي",
+        "fr": "Abu al-Abbas al-Mursi",
+        "de": "Abu al-Abbas al-Mursi"
+      },
+      "role": {
+        "en": "Sufi saint of Alexandria, died 1286",
+        "ar": "شيخ صوفي إسكندري، توفي ١٢٨٦",
+        "fr": "Saint soufi d'Alexandrie, mort en 1286",
+        "de": "Sufi-Heiliger Alexandrias, gestorben 1286"
+      }
+    },
+    {
+      "id": "muhammadAli",
+      "era": "modern",
+      "name": {
+        "en": "Muhammad Ali Pasha",
+        "ar": "محمد علي باشا",
+        "fr": "Méhémet Ali Pacha",
+        "de": "Muhammad Ali Pascha"
+      },
+      "role": {
+        "en": "Ruler of Egypt; rebuilt the port and the city",
+        "ar": "والي مصر؛ أعاد بناء الميناء والمدينة",
+        "fr": "Gouverneur d'Égypte ; reconstruisit le port et la ville",
+        "de": "Herrscher Ägyptens; baute Hafen und Stadt neu auf"
+      }
+    },
+    {
+      "id": "abbas2",
+      "era": "modern",
+      "name": {
+        "en": "Khedive Abbas II",
+        "ar": "الخديوي عباس الثاني",
+        "fr": "Le khédive Abbas II",
+        "de": "Khedive Abbas II."
+      },
+      "role": {
+        "en": "Khedive who built Montaza Palace",
+        "ar": "خديوي بنى قصر المنتزه",
+        "fr": "Khédive qui fit bâtir le palais de Montaza",
+        "de": "Khedive, der das Palais Montaza erbaute"
+      }
+    },
+    {
+      "id": "serageldin",
+      "era": "contemporary",
+      "name": {
+        "en": "Ismail Serageldin",
+        "ar": "إسماعيل سراج الدين",
+        "fr": "Ismail Serageldin",
+        "de": "Ismail Serageldin"
+      },
+      "role": {
+        "en": "First director of the new library, 2001-2017",
+        "ar": "أول مدير للمكتبة الجديدة، ٢٠٠١-٢٠١٧",
+        "fr": "Premier directeur de la nouvelle bibliothèque, 2001-2017",
+        "de": "Erster Direktor der neuen Bibliothek, 2001-2017"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "founding",
+      "era": "ptolemaic",
+      "year": -331,
+      "title": {
+        "en": "Alexander founds Alexandria",
+        "ar": "الإسكندر يؤسس المدينة",
+        "fr": "Alexandre fonde Alexandrie",
+        "de": "Alexander gründet Alexandria"
+      }
+    },
+    {
+      "id": "libraryFounded",
+      "era": "ptolemaic",
+      "year": -285,
+      "title": {
+        "en": "The Great Library is established",
+        "ar": "تأسيس المكتبة الكبرى",
+        "fr": "Fondation de la Grande Bibliothèque",
+        "de": "Die Große Bibliothek entsteht"
+      }
+    },
+    {
+      "id": "pharosBuilt",
+      "era": "ptolemaic",
+      "year": -280,
+      "title": {
+        "en": "The Pharos is completed",
+        "ar": "اكتمال المنارة",
+        "fr": "Le Phare est achevé",
+        "de": "Der Pharos wird vollendet"
+      }
+    },
+    {
+      "id": "caesarFire",
+      "era": "ptolemaic",
+      "year": -48,
+      "title": {
+        "en": "Caesar's fire damages the library",
+        "ar": "حريق قيصر يضر بالمكتبة",
+        "fr": "L'incendie de César endommage la bibliothèque",
+        "de": "Caesars Feuer beschädigt die Bibliothek"
+      }
+    },
+    {
+      "id": "romanConquest",
+      "era": "roman",
+      "year": -30,
+      "title": {
+        "en": "Egypt becomes a Roman province",
+        "ar": "مصر تصبح ولاية رومانية",
+        "fr": "L'Égypte devient province romaine",
+        "de": "Ägypten wird römische Provinz"
+      }
+    },
+    {
+      "id": "serapeumDestroyed",
+      "era": "roman",
+      "year": 391,
+      "title": {
+        "en": "The Serapeum is destroyed",
+        "ar": "تدمير السيرابيوم",
+        "fr": "Le Sérapéum est détruit",
+        "de": "Das Serapeum wird zerstört"
+      }
+    },
+    {
+      "id": "hypatiaDeath",
+      "era": "roman",
+      "year": 415,
+      "title": {
+        "en": "Hypatia is killed",
+        "ar": "مقتل هيباتيا",
+        "fr": "Hypatie est tuée",
+        "de": "Hypatia wird getötet"
+      }
+    },
+    {
+      "id": "arabConquest",
+      "era": "islamic",
+      "year": 641,
+      "title": {
+        "en": "Arab armies take Alexandria",
+        "ar": "الفتح العربي للإسكندرية",
+        "fr": "Les armées arabes prennent Alexandrie",
+        "de": "Arabische Heere nehmen Alexandria ein"
+      }
+    },
+    {
+      "id": "qaitbayBuilt",
+      "era": "islamic",
+      "year": 1477,
+      "title": {
+        "en": "Qaitbay Citadel is built",
+        "ar": "بناء قلعة قايتباي",
+        "fr": "Construction de la citadelle de Qaitbay",
+        "de": "Die Zitadelle von Qaitbay entsteht"
+      }
+    },
+    {
+      "id": "napoleon",
+      "era": "modern",
+      "year": 1798,
+      "title": {
+        "en": "Napoleon lands in Alexandria",
+        "ar": "نابليون يصل الإسكندرية",
+        "fr": "Napoléon débarque à Alexandrie",
+        "de": "Napoleon landet in Alexandria"
+      }
+    },
+    {
+      "id": "muhammadAliRule",
+      "era": "modern",
+      "year": 1805,
+      "title": {
+        "en": "Muhammad Ali becomes ruler of Egypt",
+        "ar": "محمد علي يتولى حكم مصر",
+        "fr": "Méhémet Ali devient maître de l'Égypte",
+        "de": "Muhammad Ali wird Herrscher Ägyptens"
+      }
+    },
+    {
+      "id": "montazaBuilt",
+      "era": "modern",
+      "year": 1892,
+      "title": {
+        "en": "Montaza Palace is completed",
+        "ar": "اكتمال قصر المنتزه",
+        "fr": "Le palais de Montaza est achevé",
+        "de": "Das Palais Montaza wird vollendet"
+      }
+    },
+    {
+      "id": "newLibraryOpen",
+      "era": "contemporary",
+      "year": 2002,
+      "title": {
+        "en": "The new Bibliotheca Alexandrina opens",
+        "ar": "افتتاح مكتبة الإسكندرية الجديدة",
+        "fr": "Ouverture de la nouvelle Bibliotheca Alexandrina",
+        "de": "Die neue Bibliotheca Alexandrina öffnet"
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "pharos",
+      "b": "qaitbay"
+    },
+    {
+      "a": "old-library",
+      "b": "new-library"
+    },
+    {
+      "a": "serapeum",
+      "b": "abu-abbas"
+    }
+  ]
+}

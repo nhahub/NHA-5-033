@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مسجد أبو العباس المرسي – ثلاثي الأبعاد</title>
+<style>
+:root{--ink:#fff6e6;--panel:rgba(46,32,16,.8);--line:rgba(255,225,170,.35);--gold:#ffd98a;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink:#fff6e6;--panel:rgba(46,32,16,.8)}}
+:root[data-theme="dark"]{--ink:#fff6e6;--panel:rgba(46,32,16,.8)}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fc3ea;color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",serif}
+canvas{display:block;touch-action:none}
+#title{position:fixed;right:16px;top:calc(14px + env(safe-area-inset-top,0px));max-width:min(420px,60vw);pointer-events:none;text-shadow:0 1px 8px rgba(30,15,0,.9)}
+#title h1{margin:0;font-size:clamp(20px,4.5vw,30px)}#title p{margin:4px 0 0;font-size:14px;line-height:1.5}
+#ctl{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;backdrop-filter:blur(6px)}
+#ctl input{width:130px}
+#info{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.7;backdrop-filter:blur(6px)}
+#info h2{margin:0 0 4px;font-size:17px;color:var(--gold)}#info p{margin:0}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;flex:none}
+button:hover,button.on{border-color:var(--gold);color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="title"><h1>مسجد أبو العباس المرسي</h1><p>اسحب للدوران، وكبّر بالعجلة أو بإصبعين. اختر زاوية من الأسفل، ومنها ادخل إلى قاعة الصلاة.</p></div>
+<div id="ctl"><label>وقت اليوم<br><input id="tod" type="range" min="0" max="100" value="78"></label></div>
+<div id="info"><h2 id="it"></h2><p id="ix"></p></div>
+<div id="bar"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x8fc3ea);S.fog=new THREE.Fog(0x8fc3ea,160,420);
+const C=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,600);C.position.set(0,9,74);
+const O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;O.minDistance=.1;O.maxDistance=220;O.maxPolarAngle=Math.PI*.98;O.target.set(0,12,0);
+const hemi=new THREE.HemisphereLight(0xcfe4ff,0xa89878,.55);S.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe2b0,1.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:300});sun.shadow.bias=-.0006;S.add(sun);
+
+function cv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const M=o=>new THREE.MeshStandardMaterial(Object.assign({roughness:.9},o));
+const stone=M({map:cv(256,256,(x)=>{x.fillStyle='#ead9b4';x.fillRect(0,0,256,256);for(let r=0;r<11;r++){x.fillStyle=r%2?'#e2cfa6':'#efe1be';x.fillRect(0,r*23,256,22);x.fillStyle='rgba(120,90,50,.25)';x.fillRect(0,r*23+22,256,1.5)}
+ for(let i=0;i<300;i++){x.fillStyle=`rgba(150,120,70,${Math.random()*.08})`;x.fillRect(Math.random()*256,Math.random()*256,12,5)}})});
+const light=M({color:0xf4ebd2}),glass=M({color:0x1c2a34,emissive:0x0c1218,side:THREE.DoubleSide}),amber=new THREE.MeshBasicMaterial({color:0xffc064,side:THREE.DoubleSide}),
+ domeM=M({map:cv(512,256,(x,w,h)=>{x.fillStyle='#e8d6ab';x.fillRect(0,0,w,h);x.strokeStyle='#a8844a';x.lineWidth=2;for(let i=-16;i<32;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32+h*.5,h);x.moveTo(i*32,0);x.lineTo(i*32-h*.5,h);x.stroke()}
+  x.fillStyle='rgba(120,80,40,.25)';for(let i=0;i<16;i++)for(let j=0;j<8;j++)x.fillRect(i*32+12,j*32+12,8,8)}),side:THREE.DoubleSide}),
+ granite=M({color:0xa57a70,flatShading:true}),marble=M({color:0xe9e1d0,flatShading:true}),gold=M({color:0xc9a24a,metalness:.5,roughness:.4}),
+ floorM=M({map:cv(512,512,(x)=>{x.fillStyle='#e8dcc0';x.fillRect(0,0,512,512);x.strokeStyle='#b49a68';x.lineWidth=3;for(let i=0;i<=8;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,512);x.moveTo(0,i*64);x.lineTo(512,i*64);x.stroke()}
+  x.fillStyle='rgba(150,40,40,.18)';for(let i=0;i<8;i+=2)x.fillRect(i*64+4,0,56,512)}),roughness:.5}),
+ ceilM=(()=>{const t=cv(512,512,(x)=>{x.fillStyle='#6a2a18';x.fillRect(0,0,512,512);x.strokeStyle='#d9a84a';x.lineWidth=3;
+  for(let r=240;r>20;r-=44){x.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;x[k?'lineTo':'moveTo'](256+Math.cos(a)*r,256+Math.sin(a)*r)}x.closePath();x.stroke()}
+  for(let k=0;k<8;k++){const a=k*Math.PI/4;x.beginPath();x.arc(256+Math.cos(a)*150,256+Math.sin(a)*150,24,0,6.3);x.fillStyle='#c98a30';x.fill();x.stroke();x.beginPath();x.moveTo(256,256);x.lineTo(256+Math.cos(a)*230,256+Math.sin(a)*230);x.stroke()}
+  x.beginPath();x.arc(256,256,44,0,6.3);x.fillStyle='#d9a84a';x.fill()});
+  return M({map:t,emissive:0x5a3010,emissiveMap:t,emissiveIntensity:.8,side:THREE.DoubleSide})})();
+let P=S;const mk=(g,m,p=[0,0,0],r)=>{const o=new THREE.Mesh(g,m);o.position.set(...p);if(r)o.rotation.set(...r);P.add(o);return o};
+const Bg=(x,y,z)=>new THREE.BoxGeometry(x,y,z),box=(cx,cy,cz,sx,sy,sz,m=stone)=>mk(Bg(sx,sy,sz),m,[cx,cy,cz]),Cy=(a,b,h,s=16,o=false)=>new THREE.CylinderGeometry(a,b,h,s,1,o);
+const HI=24,T=2,WH=12;
+function wall(pos,a0,a1,ds=[]){const Q=(b0,b1,c0,c1)=>{if(b1-b0<.01||c1-c0<.01)return;box((b0+b1)/2,(c0+c1)/2,pos,b1-b0,c1-c0,T)};
+ let s=a0;for(const d of ds){Q(s,d[0],0,WH);Q(d[0],d[1],d[3],WH);s=d[1]}Q(s,a1,0,WH)}
+function arch(w,h){const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(-w/2,h-w/2);s.absarc(0,h-w/2,w/2,Math.PI,0,true);s.lineTo(w/2,0);return new THREE.ShapeGeometry(s)}
+
+// ground & plaza
+mk(new THREE.CircleGeometry(400,48),M({color:0xaaa18c}),[0,0,0],[-Math.PI/2,0,0]);
+mk(new THREE.PlaneGeometry(130,60),M({color:0xd2c9b4}),[0,.03,56],[-Math.PI/2,0,0]);
+mk(new THREE.PlaneGeometry(400,16),M({color:0x424348}),[0,.04,96],[-Math.PI/2,0,0]);
+// facades
+const mer=new THREE.InstancedMesh(Bg(.9,1.3,.6),stone,4*36),dm=new THREE.Object3D();let mi=0;
+for(let k=0;k<4;k++){P=new THREE.Group();P.rotation.y=k*Math.PI/2;S.add(P);
+ wall(HI+T/2,-HI-T,HI+T,k==0?[[-3.2,3.2,0,7]]:[]);
+ box(0,6.5,HI+T+.15,2*HI+2*T+.4,.5,.4,light);box(0,WH-.2,HI+T+.35,2*HI+2*T+.8,.6,.9,light);
+ for(const x of k==0?[-18,-13,13,18]:[-18,-9,0,9,18]){
+  mk(arch(2.9,5),light,[x,1.4,HI+T+.03]);mk(arch(2.3,4.4),glass,[x,1.6,HI+T+.06]);
+  mk(arch(2.2,3.4),light,[x,7.4,HI+T+.03]);mk(arch(1.7,2.9),glass,[x,7.6,HI+T+.06])}
+ for(let i=0;i<36;i++){dm.position.set(-26+i*1.5,WH+.65,0);dm.updateMatrix();const q=dm.matrix.clone();const g=new THREE.Object3D();g.rotation.y=k*Math.PI/2;g.updateMatrix();
+  const o=new THREE.Object3D();o.position.set(-26+i*1.5,WH+.65,HI+T-.2);o.updateMatrix();o.matrix.premultiply(g.matrix);mer.setMatrixAt(mi++,o.matrix)}
+ P=S}
+S.add(mer);
+// portal
+for(const s of[-1,1]){box(s*4.6,6.8,HI+T+.7,1.6,13.6,1.4);box(s*5.6,12,HI+T+.8,.8,2,1.2,light)}
+for(let i=0;i<5;i++)box(0,7.3+i*1.1,HI+T+.5+i*.15,9.2-i*1.3,1.1,1.2,i%2?light:stone);
+mk(arch(5.6,6.8),M({color:0x2a1c10}),[0,0,HI+T+.05]);mk(arch(4.2,3),amber,[0,8.3,HI+T+.05]);
+for(let i=0;i<4;i++)box(0,.15+i*.3,HI+T+1.6+(3-i)*.7,12-i*.5,.3,1.2,light);
+box(0,14,HI+T-1,11,4,1.4);
+// Allahu akbar sign
+{const t=cv(512,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.font='bold 96px Tahoma,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.shadowColor='#fff';x.shadowBlur=14;x.fillStyle='#2e9a4a';x.fillText('الله أكبر',256,66)});
+ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;mk(new THREE.PlaneGeometry(9,2.25),new THREE.MeshBasicMaterial({map:t,transparent:true}),[0,15.6,HI+T-.1])}
+// roof slab with octagon hole
+const oct=R_=>Array.from({length:8},(_,k)=>[R_*Math.sin(k*Math.PI/4),-R_*Math.cos(k*Math.PI/4)]);
+{const s=new THREE.Shape();s.moveTo(-26,-26);s.lineTo(26,-26);s.lineTo(26,26);s.lineTo(-26,26);const h=new THREE.Path();oct(9).forEach((p,i)=>i?h.lineTo(...p):h.moveTo(...p));s.holes.push(h);
+ const g=new THREE.ExtrudeGeometry(s,{depth:1.5,bevelEnabled:false});g.rotateX(-Math.PI/2);mk(g,stone,[0,10.5,0])}
+box(0,-.25,0,2*HI+2*T,.5,2*HI+2*T,floorM);mk(new THREE.PlaneGeometry(2*HI,2*HI),floorM,[0,.02,0],[-Math.PI/2,0,0]);
+// drum, central dome, ceiling
+{const dm2=stone.clone();dm2.side=THREE.DoubleSide;mk(Cy(9,9,4.5,8,true),dm2,[0,12.75,0])}
+for(let k=0;k<8;k++){const f=k*Math.PI/4+Math.PI/8,a=9*Math.cos(Math.PI/8)-.05,t=[Math.cos(f),-Math.sin(f)];
+ for(let i=-2;i<=2;i+=1.33){const x=Math.sin(f)*a+t[0]*i*1.1,z=Math.cos(f)*a+t[1]*i*1.1;mk(arch(.9,2.2),amber,[x,11.9,z],[0,f,0])}}
+mk(new THREE.SphereGeometry(7.5,32,14,0,6.2832,0,Math.PI/2),domeM,[0,15,0]).scale.y=1.05;
+mk(Cy(.15,.15,3,8),gold,[0,22.7,0]);mk(new THREE.SphereGeometry(.4,10,10),gold,[0,22.4,0]);
+{const g=new THREE.CircleGeometry(9,8);const c=mk(g,ceilM,[0,15,0],[Math.PI/2,0,0]);c.rotation.set(Math.PI/2,0,0)}
+// corner domes
+for(const [x,z] of[[-17,17],[17,17],[-17,-17],[17,-17]]){mk(Cy(4.2,4.2,2.4,8),stone,[x,13.2,z]);const d=mk(new THREE.SphereGeometry(4.6,24,12,0,6.2832,0,Math.PI/2),domeM,[x,14.4,z]);d.scale.y=1.1;mk(Cy(.1,.1,2.5,6),gold,[x,19.8,z])}
+// minarets
+function minaret(x,z,k){const g=new THREE.Group();g.position.set(x,0,z);S.add(g);P=g;
+ box(0,13,0,5.4,26,5.4);for(const y of[8,16,23])box(0,y,0,5.8,.5,5.8,light);
+ for(const sx of[-1,1])for(const sz of[-1,1])box(sx*2.1,13,sz*2.1,.7,26,.7,light);
+ box(0,26.4,0,7,.8,7,light);mk(Cy(3.8,3,.9,8),stone,[0,27,0]);
+ mk(Cy(2.6,2.8,19,8),stone,[0,36.5,0]);mk(Cy(4,3,.9,8),light,[0,46.2,0]);mk(Cy(3.4,3.6,.5,8),stone,[0,45.8,0]);
+ mk(Cy(1.9,2.1,13,16),stone,[0,53.5,0]);mk(Cy(2.9,2.3,.8,16),light,[0,60.3,0]);
+ mk(Cy(1.6,1.6,6,8),stone,[0,63.6,0]);mk(Cy(1.9,1.9,.4,8),light,[0,60.9,0]);
+ mk(new THREE.SphereGeometry(1.9,16,10,0,6.2832,0,Math.PI/2),domeM,[0,66.6,0]);mk(Cy(.12,.12,5,6),gold,[0,70.5,0]);mk(new THREE.SphereGeometry(.45,10,10),gold,[0,68.7,0]);
+ for(const s of[-1,1])mk(arch(1.3,3.6),glass,[0,12,s*2.75],[0,0,0]),mk(arch(1.3,3.6),glass,[s*2.75,12,0],[0,Math.PI/2,0]);
+ P=S}
+minaret(-28.5,28.5);minaret(28.5,-28.5);
+// palms
+function palm(x,z,h){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.z=(Math.random()-.5)*.1;S.add(g);P=g;mk(Cy(.3,.5,h,8),M({color:0x7a5a38}),[0,h/2,0]);
+ for(let i=0;i<9;i++){const l=new THREE.Group();l.rotation.y=i*.7;l.position.y=h;g.add(l);const m=new THREE.Mesh(new THREE.ConeGeometry(.45,5,4).translate(0,2.5,0),M({color:0x3f7a3a}));m.rotation.z=1.1;l.add(m)}P=S}
+[[-16,36,10],[-9,46,12],[14,38,11],[22,52,12],[-30,44,9],[32,34,10],[-4,62,9],[8,68,11]].forEach(p=>palm(...p));
+for(const x of[-22,-8,6,20])box(x,.5,30,4,1,1.6,M({color:0x356b3a}));
+
+// interior
+const cols=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++)if(i%4==0||j%4==0)cols.push([-12+i*6,-12+j*6]);
+cols.forEach(([x,z],i)=>{const m=i%2?marble:granite;box(x,.3,z,1.6,.6,1.6,marble);mk(Cy(.55,.6,7.6,8),m,[x,4.4,z]);box(x,8.4,z,1.5,.6,1.5,light);box(x,9,z,1.8,.5,1.8,gold)});
+for(const a of[-12,-6,0,6]){for(const b of[-12,12]){let o=mk(new THREE.TorusGeometry(3,.35,6,16,Math.PI),light,[a+3,9.3,b]);o.scale.y=.7;o=mk(new THREE.TorusGeometry(3,.35,6,16,Math.PI),light,[b,9.3,a+3],[0,Math.PI/2,0]);o.scale.y=.7}}
+// mihrab, minbar
+box(0,5,-HI+.35,5.2,10,.5,light);mk(arch(2.4,6.5),M({color:0x7a5a2a,side:THREE.DoubleSide}),[0,.1,-HI+.62]);
+for(let i=0;i<6;i++)box(8,.3+i*.35,-HI+3-i*.3,1.4,.6+i*.7,.5+0,marble);box(8,3.8,-HI+1.2,1.8,.3,2.6,gold);
+// chandeliers
+const LT=[];[[0,0,1.8],[-12,-12,1],[12,-12,1],[-12,12,1],[12,12,1]].forEach(([x,z,s])=>{mk(Cy(.04,.04,3,4),gold,[x,9,z]);mk(new THREE.TorusGeometry(.9*s,.08,6,20),gold,[x,7.5,z],[Math.PI/2,0,0]);
+ for(let i=0;i<10;i++){const a=i*.628;mk(new THREE.SphereGeometry(.14,6,6),amber,[x+Math.cos(a)*.9*s,7.6,z+Math.sin(a)*.9*s])}
+ const l=new THREE.PointLight(0xffc880,s>1?1.5:.7,s>1?40:20);l.position.set(x,7.2,z);S.add(l);LT.push(l)});
+S.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=o.material!==amber&&o.material!==glass}});
+
+// time of day
+const lo=new THREE.Color(0xf0b783),hi=new THREE.Color(0x8fc3ea);
+function tod(v){const k=v/100,a=Math.PI*(.12+.76*k),e=Math.sin(a);sun.position.set(-Math.cos(a)*120,Math.max(10,e*120),60);sun.intensity=.5+e*.7;sun.color.setHSL(.09,.85,.62+.25*e);
+ const c=lo.clone().lerp(hi,Math.min(1,e*1.3));S.background.copy(c);S.fog.color.copy(c);hemi.intensity=.3+e*.4}
+document.getElementById('tod').oninput=e=>tod(+e.target.value);tod(78);
+
+const V=[
+ ['الواجهة',[0,9,76],[0,12,0],0,'مسجد أبو العباس المرسي في الأنفوشي، من تصميم المعماري الإيطالي ماريو روسي (1929–1943 تقريبًا) على الطراز المملوكي الجديد، وهو فوق ضريح الولي الصوفي أبي العباس المرسي (ت 1286م). مخططه ثماني غير معتاد في المساجد، وطوله نحو 3000 م².'],
+ ['من الجانب',[78,34,50],[0,15,0],0,'مبنى متدرج بسور مسنن وأشرطة منقوشة، تعلوه خمس قباب: قبة وسطى كبيرة وأربع قباب في الأركان. الارتفاع نحو 23 مترًا.'],
+ ['المئذنة',[-62,40,72],[-28.5,38,28.5],0,'المئذنة الرئيسية ارتفاعها نحو 73 مترًا بأدوار: قاعدة مربعة ثم ثمانية ثم أسطوانية وفوقها قبة صغيرة وهلال. في المسجد مئذنتان، وموضع الثانية هنا تقريبي.'],
+ ['القباب',[0,52,50],[0,14,0],0,'قباب منقوشة بزخارف نباتية وهندسية. القبة الوسطى فوق رقبة ثمانية، والقباب الأربع على الأركان.'],
+ ['المدخل',[0,4,46],[0,6,26],0,'مدخل بارز يحيط به عمودان من الحجر، وفوقه طاقية من المقرنصات المتدرجة وشباك مقوّس، ويسبقه درج. فوق السور لافتة «الله أكبر».'],
+ ['قاعة الصلاة',[0,2.3,20],[0,6,-8],1,'قاعة واسعة فيها 16 عمودًا ثمانية الشكل من الرخام والجرانيت ارتفاع كل منها نحو 8 أمتار، وأرضية رخامية. في الجهة المقابلة المحراب والمنبر.'],
+ ['تحت القبة',[3,2.2,7],[0,14.5,0],1,'السقف مثمّن بزخارف ذهبية على أرضية حمراء داكنة، وتحيط به نوافذ مقوّسة تدخل منها إضاءة ذهبية دافئة.'],
+ ['الأعمدة والأقواس',[-17,2.5,17],[8,6,-8],1,'ست عشرة دعامة على محيط مربع تحمل أقواسًا مدببة، وتترك وسط القاعة مفتوحًا تحت القبة.'],
+ ['المحراب',[0,2.3,-6],[0,5,-24],1,'المحراب والمنبر على الجدار الخلفي. ضريح أبي العباس وثلاثة من أتباعه في آخر المسجد، ولم أنمذجه هنا.']
+];
+const bar=document.getElementById('bar'),btn=[];let fly=null;
+V.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v[0];b.onclick=()=>go(i);bar.appendChild(b);btn.push(b)});
+function go(i){const v=V[i];fly={t0:performance.now(),a:C.position.clone(),b:new THREE.Vector3(...v[1]),ta:O.target.clone(),tb:new THREE.Vector3(...v[2]),in:v[3]};
+ document.getElementById('it').textContent=v[0];document.getElementById('ix').textContent=v[4];btn.forEach((b,j)=>b.classList.toggle('on',j==i))}
+R.domElement.addEventListener('pointerdown',()=>{fly=null});go(0);
+(function loop(){const t=performance.now();
+ if(fly){let k=Math.min(1,(t-fly.t0)/1800);k=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;C.position.lerpVectors(fly.a,fly.b,k);O.target.lerpVectors(fly.ta,fly.tb,k);
+  if(k>=1){if(fly.in)O.target.copy(fly.b).add(fly.tb.clone().sub(fly.b).normalize().multiplyScalar(1.2));fly=null}}
+ LT.forEach((l,i)=>l.intensity=(i?.7:1.5)+Math.sin(t*.006+i)*.08);
+ O.update();R.render(S,C);requestAnimationFrame(loop)})();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>

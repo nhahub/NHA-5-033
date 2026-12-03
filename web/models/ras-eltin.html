@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ras El-Tin Palace, Alexandria – 3D model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f3ead6;--gold:#c9a24b;--panel:rgba(14,28,38,.84);--red:#8e1b1b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0e1c26;font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%}
+#hd{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:min(380px,calc(100% - 32px));background:var(--panel);padding:12px 16px;border-left:3px solid var(--gold)}
+#hd h1{margin:0;font-size:24px;line-height:1.1;font-weight:700}
+#hd p{margin:6px 0 0;font-size:16px;line-height:1.35;opacity:.9}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;background:var(--panel);padding:6px;max-width:calc(100% - 20px)}
+button{font:700 17px 'Cormorant Garamond',Georgia,serif;color:var(--ink);background:transparent;border:1px solid transparent;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--red);border-color:var(--gold)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#hint{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);font-size:15px;background:var(--panel);padding:6px 10px;opacity:.85}
+@media(max-width:560px){#hint{display:none}button{padding:8px 9px;font-size:15px}}
+</style></head><body>
+<div id="hd"><h1 id="t">Ras El-Tin Palace</h1><p id="d"></p></div>
+<div id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
+<div id="tabs" role="group" aria-label="Choose view"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const T=THREE,renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(renderer.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,600),ctl=new T.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;let G=null;
+const M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
+const cream=M(0xeee4cb),gold=M(0xc9a24b,{metalness:.7,roughness:.35}),red=M(0x8e1b1b,{roughness:.9}),marble=M(0xe9e4da,{roughness:.35}),iron=M(0x15120f,{metalness:.5}),bronze=M(0x3a2a1c,{metalness:.7,roughness:.4}),wood=M(0x4a1f12,{roughness:.4});
+function box(w,h,d,x,y,z,m,p){const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
+function cyl(rt,rb,h,x,y,z,m,p,s=20){const b=new T.Mesh(new T.CylinderGeometry(rt,rb,h,s),m);b.position.set(x,y,z);p.add(b);return b}
+function shell(w,h,d,m,p){const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);m.side=T.BackSide;b.position.y=h/2;p.add(b)}
+function arch(w,h,dp,m){const s=new T.Shape(),a=w/2,k=h*.62;s.moveTo(-a,0);s.lineTo(-a,k);s.quadraticCurveTo(-a,h*.9,0,h);s.quadraticCurveTo(a,h*.9,a,k);s.lineTo(a,0);s.lineTo(-a,0);return new T.Mesh(new T.ExtrudeGeometry(s,{depth:dp,bevelEnabled:false}),m)}
+function wallArch(w,h,dp,x,y,z,side,m,p){const a=arch(w,h,dp,m);a.rotation.y=side*-Math.PI/2;a.position.set(x-side*dp,y,z);p.add(a)}
+function tex(fn,w=512,h=256,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
+function facade(cols,rows){return M(0xffffff,{map:tex((g,w,h)=>{g.fillStyle='#efe6cf';g.fillRect(0,0,w,h);for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=(c+.5)*w/cols-9,y=(r+.25)*h/rows;g.fillStyle='#2f4358';g.beginPath();g.moveTo(x,y+h/rows*.55);g.lineTo(x,y+8);g.arc(x+9,y+8,9,Math.PI,0);g.lineTo(x+18,y+h/rows*.55);g.fill()}g.fillStyle='#d8caa5';g.fillRect(0,h-8,w,8);g.fillRect(0,0,w,6)})})}
+function chandelier(x,y,z,s,p){const g=new T.Group();g.position.set(x,y,z);cyl(.04*s,.04*s,3,0,1.5*s,0,gold,g,6);const e=M(0xfff2c8,{emissive:0xffd88a,emissiveIntensity:1.2});
+for(let r=1;r<=3;r++)for(let i=0;i<8*r/1.5|0;i++){const a=i/(8*r/1.5|0)*6.283;const b=new T.Mesh(new T.SphereGeometry(.12*s,8,6),e);b.position.set(Math.cos(a)*r*.55*s,-r*.22*s,Math.sin(a)*r*.55*s);g.add(b)}
+const c=new T.Mesh(new T.ConeGeometry(1.6*s,1.8*s,16,1,true),M(0xfff2c8,{emissive:0xffe3a0,emissiveIntensity:.5,transparent:true,opacity:.55,side:T.DoubleSide}));c.position.y=-.9*s;c.rotation.x=Math.PI;g.add(c);
+const l=new T.PointLight(0xffe2b0,1.1,40);l.position.y=-.8*s;g.add(l);p.add(g)}
+function palm(x,z,p){const g=new T.Group();g.position.set(x,0,z);cyl(.2,.35,6,0,3,0,M(0x6b5a3e),g,8);const lm=M(0x2f6b34);
+for(let i=0;i<8;i++){const pv=new T.Group();pv.position.y=6;pv.rotation.y=i*.785;const c=new T.Mesh(new T.ConeGeometry(.35,3.4,5),lm);c.scale.z=.3;c.position.x=1.5;c.rotation.z=-1.25;pv.add(c);g.add(pv)}p.add(g)}
+
+function exterior(){const g=new T.Group();
+scene.background=new T.Color(0x9cc7e6);scene.fog=new T.Fog(0x9cc7e6,150,420);
+const sea=new T.Mesh(new T.PlaneGeometry(900,900),M(0x2e6e8e,{roughness:.25,metalness:.2}));sea.rotation.x=-Math.PI/2;sea.position.y=-.3;g.add(sea);
+box(130,.8,18,0,0,24,M(0xd8cfb6),g);box(130,.5,30,0,-.05,5,M(0xb9c79a),g);
+const wf=facade(7,2),pf=facade(4,2);
+const wing=(x,w,h,d,m)=>{box(w,h,d,x,h/2,0,m,g);box(w+.8,.9,d+.8,x,h+.45,0,cream,g);box(w+1.2,.5,d+1.2,x,h-.1,0,gold,g)};
+wing(-24,22,11,13,wf);wing(24,22,11,13,wf);wing(-42,14,13,15,pf);wing(42,14,13,15,pf);
+box(24,14,15,0,7,-.5,cream,g);box(26,1,16,0,14.5,-.5,cream,g);
+for(let i=0;i<8;i++){const x=-10.5+i*3;cyl(.55,.6,10,x,5,8.2,cream,g,16);box(1.3,.5,1.3,x,10.2,8.2,cream,g)}
+box(24,1.2,1.6,0,10.9,8.2,cream,g);box(24,.5,1.7,0,11.7,8.2,gold,g);
+for(let i=0;i<7;i++){const a=arch(1.8,6,.4,M(0x2c3f52));a.position.set(-9+i*3,0,7.8);g.add(a)}
+cyl(7.5,7.5,4,0,16.5,-.5,cream,g,32);cyl(7.8,7.8,.6,0,18.5,-.5,gold,g,32);
+for(let i=0;i<12;i++){const a=i/12*6.283;box(1.1,2.2,.2,Math.cos(a)*7.55,16.5,Math.sin(a)*7.55-.5,M(0x2c3f52),g).rotation.y=-a+1.5708}
+const d=new T.Mesh(new T.SphereGeometry(7.6,40,20,0,6.283,0,1.5708),M(0xf6f0e0,{roughness:.55}));d.position.set(0,18.8,-.5);g.add(d);
+cyl(.15,.15,3,0,27.6,-.5,gold,g,6);
+for(const x of[-42,42])for(const dx of[-1,1])box(.9,.9,.9,x+dx*6,13.5,7,cream,g);
+for(let i=0;i<14;i++)palm(-45+i*7+(i%2)*2,17+(i%3),g);
+const sh=new T.Group();box(26,2.4,6,0,1.2,0,M(0x8a949c),sh);box(10,3,4,-2,3.6,0,M(0xcfd3d6),sh);cyl(.6,.6,3,-3,6,0,M(0x444b50),sh);sh.position.set(48,-.2,42);g.add(sh);
+g.add(new T.HemisphereLight(0xcfe6ff,0x8a7a5a,.9));const s=new T.DirectionalLight(0xfff0d0,.9);s.position.set(40,60,60);g.add(s);
+cam.position.set(18,16,78);ctl.target.set(0,9,0);ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxDistance=300;return g}
+
+function staircase(){const g=new T.Group();scene.background=new T.Color(0x1a1410);scene.fog=null;
+shell(20,15,26,M(0xe8dcc0),g);
+for(const y of[4.5,9.5,13.6])for(const s of[-1,1])box(.3,.35,26,s*9.9,y,0,gold,g);
+for(const s of[-1,1])for(let i=-3;i<=3;i+=2)wallArch(1.6,4.2,.3,s*10,8.2,i*3.4+2,s,M(0xbcd4ea,{emissive:0x9bbbd8,emissiveIntensity:.7}),g);
+box(20,3.5,12,0,1.75,-6,marble,g);box(20,.1,12,0,3.52,-6,M(0x9c1c1c),g);
+const sl=new T.Mesh(new T.PlaneGeometry(20,26),M(0xd8d2c4,{roughness:.2,metalness:.1}));sl.rotation.x=-Math.PI/2;sl.position.y=.01;g.add(sl);
+const th=Math.atan(.5),L=7.83;
+for(const sx of[-1,1]){const X=sx*6.5;
+for(let i=0;i<14;i++)box(3.6,.25*(i+1),.5,X,.125*(i+1),9.75-i*.5,marble,g);
+const cp=box(1.7,.05,L,X,1.78,6.5,red,g);cp.rotation.x=th;
+for(const o of[-.95,.95]){const e=box(.12,.06,L,X+o,1.8,6.5,gold,g);e.rotation.x=th}
+for(const o of[-1.8,1.8]){const r=box(.08,.95,L,X+o,2.25,6.5,iron,g);r.rotation.x=th;box(.06,.06,L,X+o,2.75,6.5,gold,g).rotation.x=th;box(.5,1.5,.5,X+o,.75,10.1,marble,g);box(.5,1.5,.5,X+o,4.25,3.2,marble,g)}
+const u=new T.Group();cyl(.35,.2,1.4,sx*2.2,.7,9,bronze,g);}
+box(3.6,3,3.6,0,1.5,1.6,marble,g);box(2.4,.4,2.4,0,3.2,1.6,marble,g);
+cyl(.3,.4,1.6,0,4.2,1.6,bronze,g,10);cyl(.4,.3,1.5,0,5.7,1.6,bronze,g,10);const hd=new T.Mesh(new T.SphereGeometry(.28,12,10),bronze);hd.position.set(0,6.7,1.6);g.add(hd);
+const arm=box(.2,1.3,.2,.5,6.2,1.6,bronze,g);arm.rotation.z=-.7;
+for(const x of[-8.8,-3.2,3.2,8.8]){cyl(.65,.7,9.8,x,8.4,-8,cream,g,24);box(1.7,.5,1.7,x,13.4,-8,gold,g);box(1.4,.4,1.4,x,3.7,-8,cream,g)}
+box(20,1.2,1.4,0,14,-8,cream,g);box(20,.35,1.5,0,13.2,-8,gold,g);
+for(const x of[-6,0,6]){const a=arch(2.6,6,.3,M(0x3a2b1c));a.position.set(x,3.5,-12.9);g.add(a)}
+chandelier(0,14.2,2,1.7,g);
+g.add(new T.HemisphereLight(0xfff0d8,0x4a3a2a,.55));const p=new T.PointLight(0xffe0b0,.6,40);p.position.set(0,6,8);g.add(p);
+cam.position.set(0,2.4,15);ctl.target.set(0,6,-4);ctl.autoRotate=false;ctl.maxDistance=24;return g}
+
+function gothic(){const g=new T.Group();scene.background=new T.Color(0x1a1410);scene.fog=null;
+shell(20,9,34,M(0xf3ecd8),g);
+const fl=new T.Mesh(new T.PlaneGeometry(20,34),M(0xffffff,{roughness:.18,metalness:.15,map:tex((c,w,h)=>{c.fillStyle='#5a2412';c.fillRect(0,0,w,h);c.strokeStyle='#3b160b';for(let i=0;i<w;i+=16){c.beginPath();c.moveTo(i,0);c.lineTo(i,h);c.stroke()}},256,256,6,10)}));fl.rotation.x=-Math.PI/2;fl.position.y=.01;g.add(fl);
+box(3.6,.03,32,0,.03,0,red,g);box(18,.03,3.4,0,.035,-4,red,g);
+for(const o of[-1.9,1.9])box(.18,.04,32,o,.04,0,gold,g);for(const o of[-5.7,-2.3])box(18,.04,.16,0,.045,o,gold,g);
+const ce=new T.Mesh(new T.PlaneGeometry(20,34),M(0xffffff,{map:tex((c,w,h)=>{c.fillStyle='#e9dcb8';c.fillRect(0,0,w,h);c.fillStyle='#4f8fc0';c.fillRect(w*.3,h*.3,w*.4,h*.4);c.strokeStyle='#b8902f';c.lineWidth=2;for(let i=0;i<=8;i++){c.strokeRect(i*w/8,0,w/8,h)}for(let j=0;j<=8;j++)c.strokeRect(0,j*h/8,w,h/8)},256,256)}));ce.rotation.x=Math.PI/2;ce.position.y=8.99;g.add(ce);
+for(const s of[-1,1]){box(.3,.3,34,s*9.9,.8,0,gold,g);box(.3,.4,34,s*9.9,7.6,0,gold,g);
+for(let i=-4;i<=4;i++){const z=i*3.6;if(s>0&&i%4===0){wallArch(3,6.4,.35,s*10,0,z,s,gold,g);wallArch(2.5,6,.4,s*10,0,z,s,wood,g)}else wallArch(2.2,5.6,.15,s*10,.6,z,s,M(0xfffaf0),g)}}
+wallArch(3.4,6.6,.2,-10,0,0,-1,M(0x9fb4c4,{metalness:.8,roughness:.1}),g);
+for(const s of[-1,1])for(let i=0;i<2;i++){const a=arch(3.2,6,.2,M(0xfffaf0));a.position.set(s*5+(i?0:0),0,-16.8);}
+for(const x of[-5,5]){const a=arch(4.4,6.6,.3,M(0xf8f1e0));a.position.set(x,0,-16.7);g.add(a);const b=arch(3.6,6,.2,M(0x8a7a60,{metalness:.5}));b.position.set(x,.3,-16.6);g.add(b)}
+box(5,.15,1.2,0,1.6,-16.2,wood,g);for(const x of[-2.2,2.2])box(.2,1.6,.2,x,.8,-16.2,wood,g);box(.8,.8,.3,0,2.4,-16.6,gold,g);
+chandelier(0,8.9,6,2.2,g);chandelier(0,8.9,-8,2.2,g);chandelier(0,8.9,-18+1,1.4,g).visible;
+g.add(new T.HemisphereLight(0xfff0d8,0x4a2a1a,.75));
+cam.position.set(0,2.6,15.5);ctl.target.set(0,3.5,-12);ctl.autoRotate=false;ctl.maxDistance=24;return g}
+
+const V={ext:['Exterior','Sea-front façade with the central dome, columned portico, two long wings and end pavilions.',exterior],stair:['Grand staircase','Twin marble flights with red carpet and gold borders, iron balustrades, bronze statue and chandelier.',staircase],hall:['Gothic reception hall','Carved dark-wood doors, pointed-arch panels, polished parquet with crossing red carpet, crystal chandeliers.',gothic]};
+const tabs=document.getElementById('tabs');
+function show(k){if(G)scene.remove(G);G=V[k][2]();scene.add(G);ctl.update();document.getElementById('d').textContent=V[k][1];
+[...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+for(const k in V){const b=document.createElement('button');b.textContent=V[k][0];b.dataset.k=k;b.onclick=()=>show(k);tabs.appendChild(b)}
+function rs(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();show('ext');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)ctl.autoRotate=false;
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+</script></body></html>

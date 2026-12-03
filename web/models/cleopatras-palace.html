@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cleopatra’s Palace – 3D</title>
+<style>
+:root{--fg:#2b2210;--panel:rgba(255,248,230,.86);--btn:#e9d9ac;--on:#2a5caa;--onfg:#fff;--bg:#bfe3f2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--fg:#f3ead2;--panel:rgba(10,24,38,.8);--btn:#1d3a52;--on:#d4af37;--onfg:#1b1405;--bg:#0e6f8f}}
+:root[data-theme="dark"]{--fg:#f3ead2;--panel:rgba(10,24,38,.8);--btn:#1d3a52;--on:#d4af37;--onfg:#1b1405;--bg:#0e6f8f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:Georgia,"Times New Roman",serif}
+canvas{position:fixed;inset:0;display:block}
+#ui{position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:min(420px,calc(100% - 24px));background:var(--panel);padding:12px 14px;border-radius:10px;backdrop-filter:blur(6px)}
+h1{margin:0 0 2px;font-size:1.25rem;font-weight:700}
+.ar{font-size:.95rem;opacity:.8;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:.85rem;padding:7px 11px;border:0;border-radius:6px;background:var(--btn);color:var(--fg);cursor:pointer}
+button.on{background:var(--on);color:var(--onfg)}
+button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+p.h{margin:10px 0 0;font-size:.78rem;opacity:.8;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Cleopatra’s Palace</h1>
+  <p class="ar">قصر كليوباترا – Antirhodos island, Alexandria</p>
+  <div class="row">
+    <button data-m="0" class="on">Palace in its time</button>
+    <button data-m="1">Underwater ruins</button>
+    <button id="rot">Auto-rotate</button>
+  </div>
+  <p class="h">Drag to orbit, scroll or pinch to zoom, right-drag to pan. An artistic reconstruction, not an excavation plan.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(50,1,.5,1500);
+cam.position.set(46,24,66);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);
+ctl.target.set(0,7,8);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.495;ctl.maxDistance=220;ctl.autoRotateSpeed=.8;
+const hemi=new THREE.HemisphereLight(0xffffff,0x886644,.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d0,1);sun.position.set(50,80,40);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:260});
+scene.add(sun);
+let world=new THREE.Group(),ruin=false,s=7;
+const fish=[];
+const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const M=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+
+function build(){
+  scene.remove(world);world=new THREE.Group();scene.add(world);s=7;fish.length=0;
+  const sand=M(ruin?0xa89a74:0xe6d6a8,1),st=M(ruin?0x7f9a8e:0xe3d2a6),
+        gold=M(ruin?0x8d8a52:0xd4af37,.35),blue=M(ruin?0x2f5f86:0x2a5caa,.6),terra=M(0xb5543a,.8);
+  const add=(m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;world.add(m);return m};
+  const bx=(w,h,d,x,y,z,m)=>add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m),x,y,z);
+  const cy=(rt,rb,h,n,x,y,z,m)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m),x,y,z);
+
+  // ground and sea
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(ruin?300:85,64),sand);
+  gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;world.add(gr);
+  if(!ruin){
+    const sea=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),new THREE.MeshStandardMaterial({color:0x1d7fa8,roughness:.25,metalness:.1}));
+    sea.rotation.x=-Math.PI/2;sea.position.y=-.2;world.add(sea);
+  }
+  // platform tiers and stairs
+  bx(36,1,56,0,.5,0,st);bx(32,1,52,0,1.5,0,st);bx(28,1,48,0,2.5,0,st);
+  for(let i=0;i<6;i++){const h=.5*(i+1);bx(9,h,1.6,0,h/2,32-i*1.6,st)}
+  bx(9,.2,44,0,.1,52,st);
+
+  // colonnade
+  function col(x,z){
+    const r=rnd();let h=10;
+    if(ruin){if(r<.3)h=0;else if(r<.65)h=1.5+rnd()*6}
+    bx(2,.5,2,x,3.25,z,st);
+    if(ruin&&h===0){
+      const c=cy(.65,.72,6+rnd()*4,14,x+(rnd()-.5)*4,3.7,z+(rnd()-.5)*4,st);
+      c.rotation.z=Math.PI/2;c.rotation.y=rnd()*3.14;return;
+    }
+    cy(.6,.72,h,14,x,3.5+h/2,z,st);
+    if(h>=10){cy(1.15,.65,1.2,14,x,3.5+h+.6,z,gold);bx(2.4,.4,2.4,x,3.5+h+1.4,z,st)}
+  }
+  for(let i=0;i<8;i++){const x=-12+i*24/7;col(x,20);col(x,-20)}
+  for(let j=1;j<13;j++){const z=-20+j*40/13;col(-12,z);col(12,z)}
+
+  // inner hall walls
+  function seg(x,z,w,d){
+    const h=ruin?(rnd()<.25?.6:1+rnd()*7):14;
+    bx(w,h,d,x,3+h/2,z,st);
+    if(!ruin)bx(w+.1,.7,d+.1,x,3+h-1,z,blue);
+  }
+  for(let i=0;i<8;i++){const z=-14+i*4;seg(-9,z,1,4);seg(9,z,1,4)}
+  for(let i=0;i<5;i++)seg(-7.2+i*3.6,-16,3.6,1);
+  seg(-6,16,6,1);seg(6,16,6,1);
+
+  if(!ruin){
+    bx(6,2.5,1,0,3+14-1.25,16,st);
+    // throne dais
+    bx(8,.6,5,0,3.3,-12,gold);bx(2,2.4,2,0,4.8,-12.5,blue);bx(2,4,.4,0,6.4,-13.5,gold);
+    // entablature
+    [[26,20],[26,-20]].forEach(([w,z])=>{
+      bx(w,1,2.4,0,15.6,z,st);bx(w,.8,2.5,0,16.5,z,blue);bx(w+1,.5,3,0,17.15,z,st)});
+    [-12,12].forEach(x=>{
+      bx(2.4,1,42,x,15.6,0,st);bx(2.5,.8,42,x,16.5,0,blue);bx(3,.5,43,x,17.15,0,st)});
+    // gabled roof
+    const a=Math.atan(5.5/14),L=Math.hypot(14,5.5);
+    const r1=bx(L,.6,44,-7,20.3,0,terra);r1.rotation.z=a;
+    const r2=bx(L,.6,44,7,20.3,0,terra);r2.rotation.z=-a;
+    const sh=new THREE.Shape();sh.moveTo(-14,0);sh.lineTo(14,0);sh.lineTo(0,5.5);sh.lineTo(-14,0);
+    [[20,0],[-21,0]].forEach(([z])=>{
+      const p=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false}),st);
+      p.position.set(0,17.4,z);p.castShadow=true;world.add(p)});
+    const dk=cy(1.5,1.5,.3,28,0,19.6,21.2,gold);dk.rotation.x=Math.PI/2;
+  }else{
+    for(let i=0;i<18;i++){
+      const b=bx(2+rnd()*2.5,1,1.5+rnd()*1.5,(rnd()-.5)*40,3.5+rnd()*.3,(rnd()-.5)*56,st);
+      b.rotation.set(rnd()*.3,rnd()*6,rnd()*.3);
+    }
+  }
+
+  // bull statues with sun disc (flank the stairs)
+  [-6.5,6.5].forEach(x=>{
+    bx(2.6,1.4,2.6,x,3.7,22.5,st);
+    const g=new THREE.Group();
+    const p=(geo,px,py,pz)=>{const o=new THREE.Mesh(geo,gold);o.position.set(px,py,pz);o.castShadow=true;g.add(o);return o};
+    p(new THREE.BoxGeometry(1.4,1.1,2.4),0,.55,0);
+    p(new THREE.BoxGeometry(.8,.8,.9),0,.9,1.4);
+    p(new THREE.TorusGeometry(.55,.08,8,18,Math.PI),0,1.9,1.4).rotation.z=Math.PI;
+    p(new THREE.CylinderGeometry(.5,.5,.1,24),0,1.75,1.4).rotation.x=Math.PI/2;
+    g.position.set(x,4.4,22.5);if(ruin)g.rotation.z=(rnd()-.5)*.5;world.add(g);
+  });
+
+  // obelisks
+  function obelisk(x,z,fall){
+    const g=new THREE.Group();
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(.6,.95,13,4),st);sh.rotation.y=Math.PI/4;sh.position.y=6.5;
+    const tip=new THREE.Mesh(new THREE.ConeGeometry(.6,1.4,4),gold);tip.rotation.y=Math.PI/4;tip.position.y=13.7;
+    g.add(sh,tip);g.traverse(o=>o.castShadow=true);
+    if(fall){g.position.set(-16,1.4,36);g.rotation.set(0,.4,Math.PI/2)}else g.position.set(x,2.8,z);
+    world.add(g);
+  }
+  bx(2.4,.8,2.4,9,2.4,25,st);bx(2.4,.8,2.4,-9,2.4,25,st);
+  obelisk(9,25,false);obelisk(-9,25,ruin);
+
+  // sphinx avenue
+  function sphinx(x,z){
+    if(ruin&&rnd()<.25)return;
+    const g=new THREE.Group();
+    const a=(geo,m,px,py,pz)=>{const o=new THREE.Mesh(geo,m);o.position.set(px,py,pz);o.castShadow=true;g.add(o)};
+    a(new THREE.BoxGeometry(2.4,.4,6),st,0,.2,0);
+    a(new THREE.BoxGeometry(1.8,1.4,3.4),st,0,1.1,-.6);
+    a(new THREE.BoxGeometry(1.2,.5,1.7),st,0,.65,1.9);
+    if(!(ruin&&rnd()<.5)){
+      a(new THREE.SphereGeometry(.7,16,12),st,0,2.4,.9);
+      a(new THREE.BoxGeometry(1.5,1.4,.5),blue,0,2.2,.4);
+    }
+    g.position.set(x,0,z);
+    if(ruin){g.rotation.z=(rnd()-.5)*.4;g.position.y=-rnd()*.3}
+    world.add(g);
+  }
+  for(let k=0;k<6;k++){sphinx(-7,36+k*7);sphinx(7,36+k*7)}
+
+  if(!ruin){
+    // Pharos lighthouse on a nearby islet
+    const lx=-110,lz=60;
+    cy(14,16,2,32,lx,0,lz,sand);
+    bx(11,20,11,lx,11,lz,st);cy(4,5,14,8,lx,28,lz,st);cy(2.6,3.4,8,12,lx,39,lz,st);
+    add(new THREE.Mesh(new THREE.SphereGeometry(2,16,12),gold),lx,45,lz);
+  }else{
+    // half-buried heads
+    [[-18,42,.5,3],[16,48,-.8,2.6]].forEach(([x,z,ry,sc])=>{
+      const g=new THREE.Group();
+      const f=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),st);f.scale.set(.9,1.15,1);
+      const n=new THREE.Mesh(new THREE.BoxGeometry(.25,.5,.4),st);n.position.set(0,0,.95);
+      const c=new THREE.Mesh(new THREE.SphereGeometry(1.05,16,10,0,6.28,0,1.2),blue);c.scale.set(.95,1.2,1.05);c.position.y=.05;
+      g.add(f,n,c);g.traverse(o=>o.castShadow=true);
+      g.scale.setScalar(sc);g.position.set(x,.2,z);g.rotation.set(-.6,ry,.3);world.add(g);
+    });
+    // fish
+    const fm=M(0xcfd8dc,.4);
+    for(let i=0;i<70;i++){
+      const f=new THREE.Group();
+      const m=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,5),fm);m.rotation.z=-Math.PI/2;f.add(m);
+      f.userData={cx:(rnd()-.5)*80,cz:-30+rnd()*100,y:2+rnd()*14,r:6+rnd()*20,sp:(.08+rnd()*.2)*(rnd()<.5?1:-1),ph:rnd()*6.28};
+      world.add(f);fish.push(f);
+    }
+  }
+}
+
+function setMode(m){
+  ruin=!!m;
+  const bg=ruin?0x0e6f8f:0xbfe3f2;
+  scene.background=new THREE.Color(bg);
+  scene.fog=ruin?new THREE.FogExp2(bg,.017):new THREE.Fog(bg,140,460);
+  hemi.color.set(ruin?0x7fd0e8:0xffffff);hemi.groundColor.set(ruin?0x1a4a5a:0x886644);hemi.intensity=ruin?.95:.75;
+  sun.color.set(ruin?0xbfefff:0xfff0d0);sun.intensity=ruin?.7:1;
+  document.querySelectorAll('button[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));
+  build();
+}
+document.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>setMode(+b.dataset.m));
+const rot=document.getElementById('rot');
+rot.onclick=()=>{ctl.autoRotate=!ctl.autoRotate;rot.classList.toggle('on',ctl.autoRotate)};
+
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+setMode(0);
+
+const clock=new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const t=clock.getElapsedTime();
+  fish.forEach(f=>{const d=f.userData,a=d.ph+t*d.sp;
+    f.position.set(d.cx+Math.cos(a)*d.r,d.y+Math.sin(t*.7+d.ph)*.6,d.cz+Math.sin(a)*d.r);
+    f.rotation.y=d.sp>0?-(a+Math.PI/2):-(a-Math.PI/2)});
+  ctl.update();renderer.render(scene,cam);
+})();
+</script>
+</body>
+</html>

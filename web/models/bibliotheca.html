@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bibliotheca Alexandrina – 3D model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#eef4f3;--accent:#2fb6a2;--panel:rgba(16,28,34,.86);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#101c22;font-family:'Outfit',system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;width:100%;height:100%}
+#hd{position:fixed;left:16px;top:calc(env(safe-area-inset-top,0px) + 12px);max-width:min(380px,calc(100% - 32px));background:var(--panel);padding:12px 16px;border-left:3px solid var(--accent)}
+#hd h1{margin:0;font-size:21px;line-height:1.15;font-weight:600}
+#hd p{margin:6px 0 0;font-size:14px;line-height:1.4;opacity:.9}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;background:var(--panel);padding:6px;max-width:calc(100% - 20px)}
+button{font:600 15px 'Outfit',system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid transparent;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#1d6f63;border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hint{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);font-size:13px;background:var(--panel);padding:6px 10px;opacity:.85}
+@media(max-width:620px){#hint{display:none}button{padding:8px 9px;font-size:13px}}
+</style></head><body>
+<div id="hd"><h1>Bibliotheca Alexandrina</h1><p id="d"></p></div>
+<div id="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
+<div id="tabs" role="group" aria-label="Choose view"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const T=THREE,renderer=new T.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(renderer.domElement);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,900),ctl=new T.OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true;let G=null;
+const M=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
+function box(w,h,d,x,y,z,m,p){const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);p.add(b);return b}
+function tex(fn,w=256,h=256,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);return t}
+const granite=(rx,ry)=>M(0xffffff,{side:T.DoubleSide,map:tex((c,w,h)=>{c.fillStyle='#8c8f90';c.fillRect(0,0,w,h);c.strokeStyle='#5d6264';c.lineWidth=2;let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;for(let y=0;y<h;y+=16)for(let x=0;x<w;x+=16){c.beginPath();const a=r();c.moveTo(x+3,y+3+r()*8);c.lineTo(x+4+r()*9,y+3+r()*9);if(a>.4)c.lineTo(x+3+r()*10,y+13);c.stroke()}},256,256,rx,ry)});
+function person(x,y,z,col,p){const g=new T.Group();g.position.set(x,y,z);const b=new T.Mesh(new T.CylinderGeometry(.22,.3,1,8),M(col));b.position.y=.7;g.add(b);const h=new T.Mesh(new T.SphereGeometry(.16,8,6),M(0xc99a72));h.position.y=1.4;g.add(h);p.add(g)}
+
+function exterior(){const g=new T.Group();scene.background=new T.Color(0x8fb8e0);scene.fog=new T.Fog(0xb9d3ea,220,600);
+const pl=new T.Mesh(new T.PlaneGeometry(700,700),M(0xc9c5bb,{roughness:.9}));pl.rotation.x=-Math.PI/2;g.add(pl);
+const sea=new T.Mesh(new T.PlaneGeometry(900,300),M(0x2f6f9a,{roughness:.2,metalness:.2}));sea.rotation.x=-Math.PI/2;sea.position.set(0,-.3,230);g.add(sea);
+box(900,.2,12,0,.1,70,M(0x3a3d40),g);box(900,.22,.6,0,.12,70,M(0xe8e8e0),g);
+const pool=new T.Mesh(new T.RingGeometry(30,42,72),M(0x2a7aa5,{roughness:.1,metalness:.3}));pool.rotation.x=-Math.PI/2;pool.position.y=.05;g.add(pool);
+const H0=14,K=.28;
+const wg=new T.CylinderGeometry(30,30,1,72,1,true),wp=wg.attributes.position;for(let i=0;i<wp.count;i++)wp.setY(i,wp.getY(i)>0?H0-K*wp.getZ(i):0);wg.computeVertexNormals();g.add(new T.Mesh(wg,granite(10,1)));
+const rg=new T.CircleGeometry(30,72);rg.rotateX(-Math.PI/2);const rp=rg.attributes.position;for(let i=0;i<rp.count;i++)rp.setY(i,H0-K*rp.getZ(i)+.3);rg.computeVertexNormals();
+const rm=M(0xffffff,{roughness:.35,metalness:.5,side:T.DoubleSide,map:tex((c,w,h)=>{c.fillStyle='#c4c8cc';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=32){c.fillStyle='#e9f1f6';c.fillRect(0,y,w,10);c.fillStyle='#6d7479';c.fillRect(0,y+10,w,2)}c.fillStyle='#8a9096';for(let x=0;x<w;x+=64)c.fillRect(x,0,3,h)},256,256,1,1)});
+g.add(new T.Mesh(rg,rm));
+const ring=new T.Mesh(new T.TorusGeometry(30,.35,6,72),M(0x6e7479,{metalness:.6}));ring.rotation.x=Math.PI/2;ring.position.y=0;ring.scale.set(1,1,1);ring.geometry.rotateX(0);
+const rp2=ring.geometry.attributes.position;
+g.add(ring);ring.visible=false;
+for(let i=-3;i<=3;i++)box(52-Math.abs(i)*5,.5,1.5,0,H0-K*(i*7)+.55,i*7,M(0xdfe6ea,{emissive:0x9fc4d8,emissiveIntensity:.25}),g).rotation.x=Math.atan(-K)*-1;
+const ps=new T.Group();ps.position.set(40,0,-48);box(28,2.4,18,0,1.2,0,granite(4,1),ps);
+for(let i=0;i<9;i++)box(30,.28,1.1,0,.14*(i+1),12+(8-i)*1.1+0,M(0xb9b8b2),ps);
+const sp=new T.Mesh(new T.SphereGeometry(8,40,28,0,6.283,0,1.95),M(0x3a3e42,{metalness:.5,roughness:.4,side:T.DoubleSide}));sp.position.y=2.4;sp.rotation.y=0;ps.add(sp);
+for(let i=0;i<4;i++){const t=new T.Mesh(new T.TorusGeometry(8.05,.15,6,48,Math.PI),M(0xc5ccd0,{metalness:.8,roughness:.3}));t.position.y=2.4;t.rotation.y=i*.7;ps.add(t)}
+const rim=new T.Mesh(new T.TorusGeometry(5,.25,8,48),M(0xc5ccd0,{metalness:.8,roughness:.3}));rim.position.set(0,2.4+3,6.2);rim.scale.set(1,1,.4);ps.add(rim);g.add(ps);
+for(let i=0;i<10;i++)box(8,.2,1.2,-52,.2*i,-30-i,M(0xb9b8b2),g);
+for(let i=0;i<20;i++)box(.7,6,.7,-58+i*6,3,56,M(0x6e7479),g).visible=false;
+g.add(new T.HemisphereLight(0xe6f1ff,0x9a9688,.95));const s=new T.DirectionalLight(0xfff3dc,1);s.position.set(-70,100,40);g.add(s);
+cam.position.set(30,60,105);ctl.target.set(0,4,-4);ctl.autoRotate=true;ctl.autoRotateSpeed=.35;ctl.maxDistance=420;return g}
+
+function hall(view){const g=new T.Group();scene.background=new T.Color(0x1c2226);scene.fog=null;
+const N=6,H=17,wood=M(0xc99b63,{roughness:.35}),wl=M(0xe2b97c),zc=i=>-19+7*i,y=i=>-1.5*i;
+for(let i=0;i<N;i++){box(66,.6,7,0,y(i)-.3,zc(i),wood,g);box(66,1.5,.2,0,y(i)-.75,zc(i)+3.5,wl,g);box(66,.9,.14,0,y(i)+.45,zc(i)+3.4,wl,g)}
+const dg=new T.BoxGeometry(2.4,.12,1.3),mg=new T.BoxGeometry(.8,.6,.08),cg=new T.BoxGeometry(.6,.9,.6),n=N*2*14;
+const dI=new T.InstancedMesh(dg,wl,n),mI=new T.InstancedMesh(mg,M(0x111417),n),cI=new T.InstancedMesh(cg,M(0x7a4a26),n),o=new T.Object3D();let k=0;
+for(let i=0;i<N;i++)for(const dz of[-1.3,1.3])for(let j=0;j<14;j++){const x=-29+j*4.5,z=zc(i)+dz;
+o.rotation.set(0,0,0);o.scale.set(1,1,1);o.position.set(x,y(i)+.78,z);o.updateMatrix();dI.setMatrixAt(k,o.matrix);
+o.position.set(x,y(i)+1.15,z-.3*Math.sign(dz));o.updateMatrix();mI.setMatrixAt(k,o.matrix);
+o.position.set(x,y(i)+.45,z+.95*Math.sign(dz));o.updateMatrix();cI.setMatrixAt(k,o.matrix);k++}
+g.add(dI,mI,cI);
+const cm=M(0xa7a8a4,{roughness:.9});
+for(let i=0;i<N;i+=2)for(let j=0;j<5;j++){const h=H-y(i),c=new T.Mesh(new T.CylinderGeometry(1.25,.45,h,16),cm);c.position.set(-24+j*12,y(i)+h/2,zc(i)+3.1);g.add(c)}
+const pan=M(0xb48a52,{roughness:.6,side:T.DoubleSide}),gl=M(0xfff6dc,{emissive:0xfff0c8,emissiveIntensity:1.3});
+for(let b=0;b<7;b++){const z=-22+b*6.6;const p=box(66,.3,5.2,0,H+.7,z,pan,g);p.rotation.x=(b%2?1:-1)*.3;box(66,.14,1.6,0,H+1.15,z+3.3,gl,g);box(66,.5,.5,0,H-.2,z+3.3,cm,g);
+box(32,.22,.32,-16.5,H-.55,z+3.3,M(0x35d46a,{emissive:0x35d46a,emissiveIntensity:1.5}),g);box(32,.22,.32,16.5,H-.55,z+3.3,M(0x2f6bff,{emissive:0x2f6bff,emissiveIntensity:1.5}),g)}
+const gw=granite(14,3);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(50,32),gw);w.rotation.y=-s*Math.PI/2;w.position.set(s*33,4,0);g.add(w)}
+const bw=new T.Mesh(new T.PlaneGeometry(66,32),gw);bw.position.set(0,4,-23);g.add(bw);
+box(66,28,.2,0,6,23,M(0x9fc8e0,{transparent:true,opacity:.28,emissive:0x6fa8c8,emissiveIntensity:.3}),g);
+const cols=[0x6a3d3d,0x3d5a6a,0xe8e0cc,0x3d6a4a,0x8a6a2a];for(let i=0;i<24;i++)person(-26+(i*7)%52,y(i%N),zc(i%N)+(i%2?1.3:-1.3)*1.0+.8,cols[i%5],g);
+g.add(new T.HemisphereLight(0xfff2dc,0x5a4630,.85));for(const z of[-12,6])for(const x of[-18,18]){const l=new T.PointLight(0xfff0d0,.7,45);l.position.set(x,H-2,z);g.add(l)}
+if(view==='cl'){cam.position.set(-9,-5,13);ctl.target.set(5,14,-9)}else{cam.position.set(-26,6,-18);ctl.target.set(6,-4,8)}
+ctl.autoRotate=false;ctl.maxDistance=60;return g}
+
+const V={ext:['Exterior','Tilted granite disc with a sloping glass-and-panel roof, ring pool, carved-letter wall and the planetarium sphere.',()=>exterior()],hall:['Reading hall','Six cascading terraces of wood desks beneath a canopy of concrete columns, with the granite wall behind.',()=>hall('r')],cl:['Ceiling & columns','Umbrella columns carrying tilted roof panels with north-light glazing and green and blue light strips.',()=>hall('cl')]};
+const tabs=document.getElementById('tabs');
+function show(k){if(G)scene.remove(G);G=V[k][2]();scene.add(G);ctl.update();document.getElementById('d').textContent=V[k][1];[...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k))}
+for(const k in V){const b=document.createElement('button');b.textContent=V[k][0];b.dataset.k=k;b.onclick=()=>show(k);tabs.appendChild(b)}
+function rs(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();show('ext');
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)ctl.autoRotate=false;
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+</script></body></html>

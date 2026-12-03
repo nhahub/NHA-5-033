@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Serapis · 3D model</title>
+<style>
+  :root { color-scheme: dark; --gold:#e2b96a; --ink:#f6eddc; }
+  html, body { margin:0; height:100%; overflow:hidden; background:radial-gradient(circle at 50% 30%, #1b2b33, #080d10 72%); }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  #hint {
+    position:fixed; left:50%; bottom:12px; transform:translateX(-50%);
+    color:rgba(246,237,220,.7); font:500 11px/1.4 "Segoe UI", Tahoma, sans-serif;
+    letter-spacing:.04em; background:rgba(5,10,13,.55); border:1px solid rgba(226,185,106,.2);
+    padding:6px 11px; border-radius:999px; backdrop-filter:blur(8px); pointer-events:none;
+    white-space:nowrap;
+  }
+  #err { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center;
+    color:#f6eddc; font:500 14px/1.6 "Segoe UI", Tahoma, sans-serif; }
+</style>
+</head>
+<body>
+<div id="hint">Drag to rotate · Scroll to zoom</div>
+<div id="err">The 3D model could not be loaded. Check your internet connection and try again.</div>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { buildModel, disposeGroup } from "../js/procedural-models.js";
+
+const params = new URLSearchParams(location.search);
+const kind = params.get("kind") || "serapeum";
+const lang = params.get("lang") || "en";
+const hintText = {
+  en: "Drag to rotate · Scroll to zoom",
+  ar: "اسحب للدوران · مرّر للتكبير",
+  fr: "Glissez pour tourner · Molette pour zoomer",
+  de: "Ziehen zum Drehen · Scrollen zum Zoomen",
+};
+const hint = document.getElementById("hint");
+hint.textContent = hintText[lang] || hintText.en;
+hint.dir = lang === "ar" ? "rtl" : "ltr";
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
+camera.position.set(20, 14, 25);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+controls.minDistance = 10;
+controls.maxDistance = 70;
+controls.minPolarAngle = 0.15;
+controls.maxPolarAngle = 1.46;
+controls.target.set(0, 6, 0);
+
+scene.add(new THREE.HemisphereLight(0xbfd8ee, 0x2a2016, 1.05));
+const key = new THREE.DirectionalLight(0xffe0b0, 2.5);
+key.position.set(-16, 24, 14);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.camera.left = -20;
+key.shadow.camera.right = 20;
+key.shadow.camera.top = 20;
+key.shadow.camera.bottom = -20;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x6fb7d6, 1.2);
+rim.position.set(18, 10, -16);
+scene.add(rim);
+const warm = new THREE.PointLight(0xffb066, 20, 48, 2);
+warm.position.set(-9, 7, 16);
+scene.add(warm);
+
+const pedestal = new THREE.Mesh(
+  new THREE.CylinderGeometry(12.2, 12.8, 0.6, 64),
+  new THREE.MeshStandardMaterial({ color: 0x121e24, roughness: 0.92, metalness: 0.1 })
+);
+pedestal.position.y = -0.32;
+pedestal.receiveShadow = true;
+scene.add(pedestal);
+
+const halo = new THREE.Mesh(
+  new THREE.RingGeometry(12.3, 12.65, 80),
+  new THREE.MeshBasicMaterial({ color: 0xd8b26a, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+);
+halo.rotation.x = -Math.PI / 2;
+halo.position.y = 0.02;
+scene.add(halo);
+
+function fitModel(group, targetSize) {
+  const box = new THREE.Box3().setFromObject(group);
+  const size = box.getSize(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  group.scale.setScalar(targetSize / maxDim);
+  box.setFromObject(group);
+  const center = box.getCenter(new THREE.Vector3());
+  group.position.x -= center.x;
+  group.position.z -= center.z;
+  group.position.y -= box.min.y;
+}
+
+let current = null;
+try {
+  current = buildModel(kind);
+  current.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  fitModel(current, 17);
+  scene.add(current);
+  // Frame the actual model bounds instead of using one fixed camera target.
+  // This keeps short, tall and wide models centred in the narrow drawer.
+  const framed = new THREE.Box3().setFromObject(current);
+  const framedSize = framed.getSize(new THREE.Vector3());
+  const framedCenter = framed.getCenter(new THREE.Vector3());
+  const targetY = framedSize.y * 0.46;
+  const radius = Math.max(framedSize.x, framedSize.y, framedSize.z);
+  const distance = Math.max(24, radius * 1.7);
+  camera.position.set(distance * 0.62, targetY + distance * 0.5, distance * 0.78);
+  controls.target.set(framedCenter.x, targetY, framedCenter.z);
+  controls.update();
+} catch (err) {
+  console.error(err);
+  document.getElementById("err").style.display = "grid";
+  hint.style.display = "none";
+}
+
+function resize() {
+  const w = innerWidth || 1;
+  const h = innerHeight || 1;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+
+let raf = 0;
+function loop() {
+  raf = requestAnimationFrame(loop);
+  controls.update();
+  halo.material.opacity = 0.45 + Math.sin(performance.now() * 0.0016) * 0.12;
+  renderer.render(scene, camera);
+}
+loop();
+
+addEventListener("pagehide", () => {
+  cancelAnimationFrame(raf);
+  if (current) disposeGroup(current);
+  renderer.dispose();
+});
+</script>
+</body>
+</html>
