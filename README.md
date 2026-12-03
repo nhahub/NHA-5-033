@@ -101,55 +101,6 @@ pytest
 
 ---
 
-## How it works
-
-```mermaid
-flowchart LR
-    U[Browser: HTML/CSS/JS] -->|GET /| F[FastAPI static site]
-    U -->|GET /data/landmarks.json| D[Gold dataset]
-    U -->|POST /api/identify| A[Gemini service]
-    A -->|stage 1: identify| G[Gemini vision]
-    A -->|stage 2: localised story| G
-    A -->|validated result| U
-    D -->|20 landmarks / 5 eras| U
-    D -->|14 standing candidates| A
-```
-
-### Frontend
-
-- `web/index.html` — map shell, era panel, landmark rail, detail drawer, compare modal, AI modal, intro.
-- `web/js/map.js` - Leaflet map, real coordinates, custom markers, collision-aware labels, basemap switching.
-- `web/js/world.js` - the 3D model map: stylised Alexandria, animated sea, one 3D monument per landmark, projected from real coordinates with a small declutter offset for nearby sites.
-- `web/js/app.js` - state, 3D/real-map switching, era slider, tabs, compare slots, AI flow, language switching.
-- `web/js/data.js` — loads the gold JSON and exposes helpers.
-- `web/js/i18n.js` — generated from `data/curated/i18n.json`.
-- `web/models/*.html` — the 16 supplied reconstructions, unchanged.
-- `web/models/procedural.html` + `web/js/procedural-models.js` — four additional Three.js models.
-
-### Backend
-
-- `app/main.py` — FastAPI routes, static site, upload validation, rate limiting, security headers.
-- `app/ai.py` — two-stage Gemini flow, image normalisation, JSON parsing, fallback content.
-- The AI stage only sees the 14 **AI-eligible** landmarks. Lost/submerged sites are deliberately excluded so a modern photo cannot be mapped to a vanished monument.
-
-### AI flow
-
-1. The browser sends a JPEG/PNG/WebP image to `POST /api/identify`.
-2. The server validates and re-encodes the image (strips EXIF, max 1600 px).
-3. **Stage 1:** Gemini receives the image and the 14 candidate landmarks with IDs, English/Arabic names, eras and status. It must return `{landmark_id, confidence, reason}`.
-4. The server validates the returned ID and confidence.
-5. **Stage 2:** Gemini receives only the curated facts for the matched landmark and writes a localised `summary`, `daily_life`, and `people_events`. If stage 2 fails, curated text is used instead.
-6. The result is returned to the browser and rendered in the selected language.
-
-The model name is configurable because Google rotates model IDs:
-
-```dotenv
-GEMINI_MODEL=gemini-3.5-flash-lite
-```
-
-If that model is unavailable in your account, set another vision-capable Gemini model.
-
----
 
 ## Project structure
 
