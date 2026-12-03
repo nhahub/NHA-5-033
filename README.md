@@ -4,6 +4,11 @@
 
 The name comes from **Serapis**, the guardian god of Alexandria. The project was built for the DEPI initiative and is packaged as a single, GitHub-ready folder.
 
+
+<p align="center">
+  <img src="Serapis — The Alexandria Time Machine · DEPI Roadmap - slide 1.png" alt="Serapis intro screen" width="900">
+</p>
+
 <p align="center">
   <img src="assets/screenshots/01-intro.png" alt="Serapis intro screen" width="900">
 </p>
