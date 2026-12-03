@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Serapis — The Alexandria Time Machine · DEPI Roadmap - slide 1.png" alt="Serapis intro screen" width="900">
+</p>
+
 # Serapis — The Alexandria Time Machine
 
 **Serapis** is an interactive heritage map of Alexandria, Egypt. It follows the city across five historical eras on a real WGS84 map and on a 3D model map, opens **20 landmark reconstructions in 3D**, connects each place to its people and events, and can identify a landmark from a photo with **Google Gemini**.
@@ -5,9 +9,6 @@
 The name comes from **Serapis**, the guardian god of Alexandria. The project was built for the DEPI initiative and is packaged as a single, GitHub-ready folder.
 
 
-<p align="center">
-  <img src="Serapis — The Alexandria Time Machine · DEPI Roadmap - slide 1.png" alt="Serapis intro screen" width="900">
-</p>
 
 <p align="center">
   <img src="assets/screenshots/01-intro.png" alt="Serapis intro screen" width="900">
